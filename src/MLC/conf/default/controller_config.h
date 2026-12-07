@@ -1,3 +1,5 @@
+#include "MLC_types.h"
+
 // *********************
 // COPYRIGHT AND LICENSE
 // *********************
@@ -114,6 +116,16 @@ TServoConfiguration servoConfiguration[NUM_SERVOS] =
         .pinType = 0,
         .detachAfterUsage = true
     }
+	{
+		.pin = D0,
+		.pinType = 0,
+		.detachAfterUsage = true
+	},
+	{
+		.pin = D1,
+		.pinType = 0,
+		.detachAfterUsage = true
+	}
 };
 
 
@@ -248,6 +260,19 @@ TSignalConfiguration signalConfiguration[NUM_SIGNALS] =
         .aspectLEDMapping = {
             {true, false},
             {false, true}},
+		.fadeLEDduration = 0,
+        .servoIndex = {},
+        .aspectServoAngle = {},
+        .overshootSensorIndex = -1
+    },
+    // signal 1: light signal with 2 aspects, controlled via Rocrail ports 1 and 2
+    {
+        .aspectRocrailPort = {3, 4},
+        .aspectLEDPort = {2, 3},
+        .aspectLEDMapping = {
+            {true, false},
+            {false, true}},
+		.fadeLEDduration = 0,
         .servoIndex = {},
         .aspectServoAngle = {},
         .overshootSensorIndex = -1
@@ -307,6 +332,7 @@ const bool TRIGGER_EBREAK_UPON_DISCONNECT = true;
 
 // WiFi Hostname
 // Allowed characters: a-z, A-Z, 0-9. From 2nd character, hyphens ("-") may also be used.
+// Recommended max. length: 8 characters
 const char *MC_HOSTNAME = "MLC";
 
 // Syslog application name

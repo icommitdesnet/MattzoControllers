@@ -1,3 +1,5 @@
+#include "MTC4PF.h"
+
 // Author: Dr. Matthias Runte
 // Copyright 2020 by Dr. Matthias Runte
 // License:
@@ -17,7 +19,8 @@
 // 2. Go through the settings below and update the settings as required.
 
 // **********************************************************************************
-// Example file for configuring the MTC4PF to control a loco with lights but no motor
+// Example file for configuring the MTC4PF to control a train with L9110 motor shield
+// and an multi-color LED as head-light (Sante Fe, rear unit)
 // **********************************************************************************
 
 // *****
@@ -38,12 +41,13 @@ MattzoLocoConfiguration *getMattzoLocoConfiguration()
 {
     static MattzoLocoConfiguration locoConf[NUM_LOCOS];
 
-    locoConf[0] = (MattzoLocoConfiguration){
+    locoConf[0] = {
         .locoName = "SFE",
         .locoAddress = 10020,
         .accelerationInterval = 100,
         .accelerateStep = 2,
-        .brakeStep = 10};
+        .brakeStep = 10
+	};
 
     return locoConf;
 }
@@ -52,10 +56,39 @@ MattzoLocoConfiguration *getMattzoLocoConfiguration()
 // MOTOR SHIELDS
 // *************
 // Number of motor shields connected to this controller
-const int NUM_MOTORSHIELDS = 0;
+const int NUM_MOTORSHIELDS = 1;
+
+// List of motor shields that are controlled by this controller
+// The parameters have the following meaning:
+// - locoAddress: loco that this motor shields is attached to
+// - motorShieldType: motor shield type
+// - L298N_enA, L298N_enB: PWM signal pin for motor A / B, if L298N is used.
+// - in1..in4: pin for motor direction control for motor shields L298N and L9110 (in1: forward motor A, in2: reverse motor A, in3: forward motor B, in4: reverse motor B).
+// - minArduinoPower: minimum power setting for Arduino based motor shields. You might need to adapt this to your specific shield and motor. 200 might be a good value for a start. Should be 0 for LEGO IR Receiver 8884.
+// - maxArduinoPower: maximum power setting for Arduino based motor shields (max. 1023). You might need to adapt this to your specific shield and motor. 400 might be a good value for a start.
+// - configMotorA: turning direction of motor A (1 = forward, -1 = backward, 0 = unused). In case of LEGO IR Receiver 8884, this is the motor connected to the red port.
+// - configMotorB: same for motor B; if IR receiver: blue port
+// - irChannel: if a LEGO IR Receiver 8884 is used, the selected channel of the receiver. May be 0, 1, 2 or 3. If the loco uses multiple IR receivers on different channels, additional motor shields for the loco are required.
 MattzoMotorShieldConfiguration *getMattzoMotorShieldConfiguration()
 {
     static MattzoMotorShieldConfiguration msConf[NUM_MOTORSHIELDS];
+
+    msConf[0] = {
+        .locoAddress = 10020,
+        .motorShieldType = MotorShieldType::L9110,
+        .L298N_enA = 0,
+        .L298N_enB = 0,
+        .in1 = D1,
+        .in2 = D2,
+        .in3 = 0,
+        .in4 = 0,
+        .minArduinoPower = MIN_ARDUINO_POWER,
+        .maxArduinoPower = MAX_ARDUINO_POWER,
+        .configMotorA = -1,
+        .configMotorB = 0,
+        .irChannel = -1
+	};
+
     return msConf;
 }
 
@@ -68,34 +101,34 @@ MattzoMotorShieldConfiguration *getMattzoMotorShieldConfiguration()
 
 // List of train lights including their configuration
 TTrainLightConfiguration trainLightConfiguration[NUM_TRAIN_LIGHTS] =
+{
     {
-        {
-            // 0: head light / red component
-            .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
-            .pin = D5,
-            .motorShieldIndex = 0,
-            .motorPortIndex = -1,
-            .powerLevelOff = 0,
-            .powerLevelOn = 300,
-        },
-        {
-            // 1: head light / green component
-            .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
-            .pin = D6,
-            .motorShieldIndex = 0,
-            .motorPortIndex = -1,
-            .powerLevelOff = 0,
-            .powerLevelOn = 600,
-        },
-        {
-            // 2: head light / blue component
-            .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
-            .pin = D7,
-            .motorShieldIndex = 0,
-            .motorPortIndex = -1,
-            .powerLevelOff = 0,
-            .powerLevelOn = MAX_ARDUINO_POWER,
-        },
+        // 0: head light / red component
+        .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
+        .pin = D5,
+        .motorShieldIndex = 0,
+        .motorPortIndex = -1,
+        .powerLevelOff = 0,
+        .powerLevelOn = 300,
+    },
+    {
+        // 1: head light / green component
+        .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
+        .pin = D6,
+        .motorShieldIndex = 0,
+        .motorPortIndex = -1,
+        .powerLevelOff = 0,
+        .powerLevelOn = 600,
+    },
+    {
+        // 2: head light / blue component
+        .trainLightType = TrainLightType::ESP_OUTPUT_PIN,
+        .pin = D7,
+        .motorShieldIndex = 0,
+        .motorPortIndex = -1,
+        .powerLevelOff = 0,
+        .powerLevelOn = MAX_ARDUINO_POWER,
+    },
 };
 
 // ******************************
@@ -109,69 +142,75 @@ TTrainLightConfiguration trainLightConfiguration[NUM_TRAIN_LIGHTS] =
 
 // List of function mappings
 TLocoFunctionMappingConfiguration locoFunctionMappingConfiguration[NUM_FUNCTION_MAPPINGS] =
+{
+    // fn1: forward mode. head light red
     {
-        // fn1: forward mode. head light red
-        {
-            // head light red component on
-            .locoAddress = 10020,
-            .fnNo = 1,
-            .fnOnOff = true,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::ON},
-        {// head light green component off
-         .locoAddress = 10020,
-         .fnNo = 1,
-         .fnOnOff = true,
-         .trainLightIndex = 1,
-         .trainLightStatus = TrainLightStatus::OFF},
-        {// head light blue component off
-         .locoAddress = 10020,
-         .fnNo = 1,
-         .fnOnOff = true,
-         .trainLightIndex = 2,
-         .trainLightStatus = TrainLightStatus::OFF},
+        // head light red component on
+        .locoAddress = 10020,
+        .fnNo = 1,
+        .fnOnOff = true,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light green component off
+        .locoAddress = 10020,
+        .fnNo = 1,
+        .fnOnOff = true,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::OFF},
+    {
+        // head light blue component off
+        .locoAddress = 10020,
+        .fnNo = 1,
+        .fnOnOff = true,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::OFF},
 
-        // fn2: backwards mode. head light white
-        {
-            // head light red component on
-            .locoAddress = 10020,
-            .fnNo = 2,
-            .fnOnOff = true,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::ON},
-        {// head light green component on
-         .locoAddress = 10020,
-         .fnNo = 2,
-         .fnOnOff = true,
-         .trainLightIndex = 1,
-         .trainLightStatus = TrainLightStatus::ON},
-        {// head light blue component on
-         .locoAddress = 10020,
-         .fnNo = 2,
-         .fnOnOff = true,
-         .trainLightIndex = 2,
-         .trainLightStatus = TrainLightStatus::ON},
+    // fn2: backwards mode. head light white
+    {
+        // head light red component on
+        .locoAddress = 10020,
+        .fnNo = 2,
+        .fnOnOff = true,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light green component on
+        .locoAddress = 10020,
+        .fnNo = 2,
+        .fnOnOff = true,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light blue component on
+        .locoAddress = 10020,
+        .fnNo = 2,
+        .fnOnOff = true,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::ON},
 
-        // fn3: head light off
-        {
-            // head light red component off
-            .locoAddress = 10020,
-            .fnNo = 3,
-            .fnOnOff = true,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::OFF},
-        {// head light green component off
-         .locoAddress = 10020,
-         .fnNo = 3,
-         .fnOnOff = true,
-         .trainLightIndex = 1,
-         .trainLightStatus = TrainLightStatus::OFF},
-        {// head light blue component off
-         .locoAddress = 10020,
-         .fnNo = 3,
-         .fnOnOff = true,
-         .trainLightIndex = 2,
-         .trainLightStatus = TrainLightStatus::OFF},
+    // fn3: head light off
+    {
+        // head light red component off
+        .locoAddress = 10020,
+        .fnNo = 3,
+        .fnOnOff = true,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::OFF},
+    {
+        // head light green component off
+        .locoAddress = 10020,
+        .fnNo = 3,
+        .fnOnOff = true,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::OFF},
+    {
+        // head light blue component off
+        .locoAddress = 10020,
+        .fnNo = 3,
+        .fnOnOff = true,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::OFF},
 };
 
 // *********************************
@@ -185,68 +224,72 @@ TLocoFunctionMappingConfiguration locoFunctionMappingConfiguration[NUM_FUNCTION_
 
 // List of train light triggers
 TTrainLightTriggerConfiguration trainLightTriggerConfiguration[NUM_TRAIN_LIGHT_TRIGGERS] =
+{
+    // forward mode. head light red
     {
-        // forward mode. head light red
-        {
-            // head light red component on
-            .locoAddress = 10020,
-            .lightEventType = LightEventType::FORWARD,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::ON},
-        {// head light green component off
-         .locoAddress = 10020,
-         .lightEventType = LightEventType::FORWARD,
-         .trainLightIndex = 1,
-         .trainLightStatus = TrainLightStatus::OFF},
-        {// head light blue component off
-         .locoAddress = 10020,
-         .lightEventType = LightEventType::FORWARD,
-         .trainLightIndex = 2,
-         .trainLightStatus = TrainLightStatus::OFF},
+        // head light red component on
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::FORWARD,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light green component off
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::FORWARD,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::OFF},
+    {
+        // head light blue component off
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::FORWARD,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::OFF},
 
-        // backward mode. head light white
-        {
-            // head light red component on
-            .locoAddress = 10020,
-            .lightEventType = LightEventType::REVERSE,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::ON},
-        {// head light green component on
-         .locoAddress = 10020,
-         .lightEventType = LightEventType::REVERSE,
-         .trainLightIndex = 1,
-         .trainLightStatus = TrainLightStatus::ON},
-        {// head light blue component on
-         .locoAddress = 10020,
-         .lightEventType = LightEventType::REVERSE,
-         .trainLightIndex = 2,
-         .trainLightStatus = TrainLightStatus::ON},
+    // backward mode. head light white
+    {
+        // head light red component on
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::REVERSE,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light green component on
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::REVERSE,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::ON},
+    {
+        // head light blue component on
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::REVERSE,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::ON},
 
-        // this section may be commented out to prevent the head and rear lights from being switched off upon stop
-        /*
-          // stop: head light off
-          {
-            // head light red component off
-            .locoAddress = 10020,
-            .lightEventType = LightEventType::STOP,
-            .trainLightIndex = 0,
-            .trainLightStatus = TrainLightStatus::OFF
-          },
-          {
-            // head light green component off
-            .locoAddress = 10020,
-            .lightEventType = LightEventType::STOP,
-            .trainLightIndex = 1,
-            .trainLightStatus = TrainLightStatus::OFF
-          },
-          {
-            // head light blue component off
-            .locoAddress = 10020,
-            .lightEventType = LightEventType::STOP,
-            .trainLightIndex = 2,
-            .trainLightStatus = TrainLightStatus::OFF
-          },
-        */
+    // this section may be commented out to prevent the head and rear lights from being switched off upon stop
+    /*
+        // stop: head light off
+        {
+        // head light red component off
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::STOP,
+        .trainLightIndex = 0,
+        .trainLightStatus = TrainLightStatus::OFF
+        },
+        {
+        // head light green component off
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::STOP,
+        .trainLightIndex = 1,
+        .trainLightStatus = TrainLightStatus::OFF
+        },
+        {
+        // head light blue component off
+        .locoAddress = 10020,
+        .lightEventType = LightEventType::STOP,
+        .trainLightIndex = 2,
+        .trainLightStatus = TrainLightStatus::OFF
+        },
+    */
 };
 
 // ************************
@@ -279,7 +322,7 @@ const int MAX_AI_VOLTAGE = 5100;                 // maximum analog input voltage
 // ****************
 
 // Trigger emergency brake upon disconnect
-const bool TRIGGER_EBREAK_UPON_DISCONNECT = false;
+const bool TRIGGER_EBREAK_UPON_DISCONNECT = true;
 
 // WiFi Hostname
 // Hostnames must start with a-z, A-Z, 0-9. From 2nd character, hyphens ("-") may also be used

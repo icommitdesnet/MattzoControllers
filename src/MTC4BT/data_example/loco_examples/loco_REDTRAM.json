@@ -1,0 +1,72 @@
+{
+	"address": 6423,
+	"name": "REDTRAM",
+	"pwrIncStep": 10,
+	"pwrDecStep": 10,
+	"stopImmediately": true,
+	"bleHubs": [
+		{
+			"type": "PU",
+			"address": "90:84:2b:01:20:f8",
+			"channels": [
+				{
+					"channel": "LED"
+				},
+				{
+					"channel": "A",
+					"attachedDevice": "motor"
+				}
+			]
+		}
+	],
+	"events": [
+		{
+			"triggers": [
+				{
+					"source": "loco",
+					"eventType": "dirchanged",
+					"value": "forward"
+				}
+			],
+			"actions": [
+				{
+					"address": "90:84:2b:01:20:f8",
+					"channel": "LED",
+					"color": "white"
+				}
+			]
+		},
+		{
+			"triggers": [
+				{
+					"source": "loco",
+					"eventType": "dirchanged",
+					"value": "backward"
+				}
+			],
+			"actions": [
+				{
+					"address": "90:84:2b:01:20:f8",
+					"channel": "LED",
+					"color": "red"
+				}
+			]
+		},
+		{
+			"triggers": [
+				{
+					"source": "loco",
+					"eventType": "dirchanged",
+					"value": "stopped"
+				}
+			],
+			"actions": [
+				{
+					"address": "90:84:2b:01:20:f8",
+					"channel": "LED",
+					"color": "blue"
+				}
+			]
+		}
+	]
+}
