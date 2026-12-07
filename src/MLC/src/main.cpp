@@ -325,6 +325,18 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 			return;
 		}
 
+		if (switchConfiguration[switchIndex].actuatorType == SwitchActuatorType::MOTOR) {
+			sendSwitchSensorEvent(switchIndex, 1 - switchCommand, false);
+
+			digitalWrite(switchConfiguration[switchIndex].motorPin1, switchCommand == 1 ? HIGH : LOW);
+			digitalWrite(switchConfiguration[switchIndex].motorPin2, switchCommand == 1 ? LOW : HIGH);
+			switchMotor[switchIndex].command = switchCommand;
+			switchMotor[switchIndex].started_ms = millis();
+			switchMotor[switchIndex].active = true;
+			mcLog2("Starting motor switch index " + String(switchIndex), LOG_INFO);
+			return;
+		}
+
 		// query param1 attribute. This is the "straight" position of the switch servo motor.
 		// defaults to SWITCHSERVO_MIN
 		int rr_param1 = SWITCHSERVO_MIN;
@@ -2141,6 +2153,7 @@ void loop()
 {
 	loopMattzoController();
 	checkEnableServoSleepMode();
+	processSwitchMotors();
 	signalLoop();
 	monitorSensors();
 	levelCrossingLoop();
