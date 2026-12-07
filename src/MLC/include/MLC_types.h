@@ -63,6 +63,11 @@ typedef struct {
 } TSensorConfiguration;
 
 
+enum struct SwitchActuatorType {
+    SERVO,
+    MOTOR
+};
+
 typedef struct SwitchConfiguration {
     int rocRailPort;
     int servoIndex;
@@ -78,6 +83,14 @@ typedef struct SwitchConfiguration {
     // Both referenced sensors must be virtual sensors.
     bool triggerSensors;
     int sensorIndex[2];
+
+    // For motor actuators, connect the two motor-driver inputs to these ESP pins.
+    // Straight drives motorPin1 HIGH and motorPin2 LOW; turnout drives it the other way.
+    uint8_t motorPin1;
+    uint8_t motorPin2;
+    unsigned long straightRun_ms;
+    unsigned long turnoutRun_ms;
+    SwitchActuatorType actuatorType;
 } TSwitchConfiguration;
 
 
