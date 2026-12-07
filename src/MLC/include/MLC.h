@@ -145,6 +145,7 @@ void writeLevelCrossingStatusInfo();
 void handleLevelCrossingSensorEvent(int triggeredSensor);
 bool lcIsOccupied();
 void setServoAngle(int servoIndex, int servoAngle);
+void processSwitchMotors();
 void setSignalLED(int signalIndex, bool ledState);
 void setLEDBySensorStates();
 void handleRemoteSensorEvent(int mcId, int sensorAddress, bool sensorState);
