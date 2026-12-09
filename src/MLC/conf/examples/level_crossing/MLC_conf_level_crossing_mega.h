@@ -449,6 +449,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 4,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -457,6 +459,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 5,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -465,6 +469,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 6,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -473,6 +479,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 7,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -481,6 +489,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 8,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -489,6 +499,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 9,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -497,6 +509,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 10,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -505,6 +519,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 11,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -513,6 +529,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 12,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -521,6 +539,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 13,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -529,6 +549,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 14,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -537,6 +559,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 15,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -563,6 +587,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 4,
         .servo2Index = 5,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -571,6 +597,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 6,
         .servo2Index = 7,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -579,6 +607,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 8,
         .servo2Index = 9,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -587,6 +617,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 10,
         .servo2Index = 11,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -595,6 +627,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 12,
         .servo2Index = 13,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },
@@ -603,6 +637,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 14,
         .servo2Index = 15,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },

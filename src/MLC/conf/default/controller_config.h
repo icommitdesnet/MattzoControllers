@@ -202,6 +202,21 @@ const int STATUS_LED_POWER = 300;
 
 
 
+// MOTOR CONFIGURATION
+#define NUM_MOTORS 1
+
+TMotorConfiguration motorConfiguration[NUM_MOTORS] =
+{
+    {
+        .pin1 = D1,
+        .pin2 = D2,
+        .straightRun_ms = 300,
+        .turnoutRun_ms = 300
+    }
+};
+
+
+
 // ****************************
 // LOGICAL OBJECT CONFIGURATION
 // ****************************
@@ -211,9 +226,8 @@ const int STATUS_LED_POWER = 300;
 // Number of switches
 #define NUM_SWITCHES 2
 
-// The first switch uses the servo on D0. The second uses an L9110 motor driver
-// on D1/D2. Adjust its straight/turnout run times (in milliseconds) to match
-// the switch mechanism. Both motor inputs are driven LOW when stopped.
+// The first switch uses one servo. The second uses motor hardware 0. Set any
+// unused servo/motor index to -1. Both motor inputs are driven LOW when stopped.
 TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
 {
     {
@@ -221,19 +235,20 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 0,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
-        .sensorIndex = { -1, -1 },
-        .actuatorType = SwitchActuatorType::SERVO
+        .sensorIndex = { -1, -1 }
     },
     {
         .rocRailPort = 2,
+        .servoIndex = -1,
+        .servo2Index = -1,
+        .servo2Reverse = false,
+        .motorIndex = 0,
+        .motor2Index = -1,
         .triggerSensors = false,
-        .sensorIndex = { -1, -1 },
-        .motorPin1 = D1,
-        .motorPin2 = D2,
-        .straightRun_ms = 300,
-        .turnoutRun_ms = 300,
-        .actuatorType = SwitchActuatorType::MOTOR
+        .sensorIndex = { -1, -1 }
     }
 };
 

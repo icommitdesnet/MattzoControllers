@@ -18,6 +18,14 @@ typedef struct {
 	bool detachAfterUsage;
 } TServoConfiguration;
 
+typedef struct {
+	// Motor-driver input pins connected directly to the ESP-8266.
+	uint8_t pin1;
+	uint8_t pin2;
+	unsigned long straightRun_ms;
+	unsigned long turnoutRun_ms;
+} TMotorConfiguration;
+
 
 typedef struct {
 	// Digital output pin for signal LED (pins like D0, D1 etc. for ESP-8266 I/O pins, numbers like 0, 1 etc. for pins of the PCA9685)
@@ -62,19 +70,13 @@ typedef struct {
 } TSensorConfiguration;
 
 
-enum struct SwitchActuatorType {
-    SERVO,
-    MOTOR
-};
-
 typedef struct SwitchConfiguration {
 	int rocRailPort;
-	int servoIndex;
-
-	// servo2Index: servo index for second servo (required for TrixBrix double slip switches). If unused, set to -1.
-	// servo2Reverse: set to true if second servo shall be reversed
+	int servoIndex;   // -1 when no servo is assigned
 	int servo2Index;
 	bool servo2Reverse;
+	int motorIndex;   // -1 when no motor is assigned
+	int motor2Index;  // -1 when no second motor is assigned
 
     // feedback sensors
     // set triggerSensors to true if used
@@ -82,14 +84,6 @@ typedef struct SwitchConfiguration {
     // Both referenced sensors must be virtual sensors.
     bool triggerSensors;
     int sensorIndex[2];
-
-    // For motor actuators, connect the two motor-driver inputs to these ESP pins.
-    // Straight drives motorPin1 HIGH and motorPin2 LOW; turnout drives it the other way.
-    uint8_t motorPin1;
-    uint8_t motorPin2;
-    unsigned long straightRun_ms;
-    unsigned long turnoutRun_ms;
-    SwitchActuatorType actuatorType;
 } TSwitchConfiguration;
 
 
