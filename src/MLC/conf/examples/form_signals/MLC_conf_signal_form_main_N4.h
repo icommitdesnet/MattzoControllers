@@ -182,6 +182,8 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] = {
         .servoIndex = 0,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = {-1, -1}
     },

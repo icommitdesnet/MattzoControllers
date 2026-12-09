@@ -13,6 +13,10 @@
 #include "../conf/my/controller_config.h"
 #include "../conf/my/network_config.h"
 
+#ifndef NUM_MOTORS
+#define NUM_MOTORS 0
+#endif
+
 #include "MLC_check.h"
 #include "MattzoController_Library.h" // MattzoController library file
 
@@ -64,9 +68,12 @@ struct Bridge bridge;
 struct Speedometer speedometer;
 
 struct SwitchMotor {
-    bool active = false;
+    bool pending = false;
+    bool motor1Active = false;
+    bool motor2Active = false;
     int command = 0;
-    unsigned long started_ms = 0;
+    unsigned long motor1Started_ms = 0;
+    unsigned long motor2Started_ms = 0;
 };
 
 SwitchMotor switchMotor[NUM_SWITCHES];
@@ -97,15 +104,15 @@ void setup()
 	setupU8g2();
 #endif
 
-    // Initialize motor driver inputs for configured motor-operated switches.
-    for (int s = 0; s < NUM_SWITCHES; s++) {
-        if (switchConfiguration[s].actuatorType == SwitchActuatorType::MOTOR) {
-            pinMode(switchConfiguration[s].motorPin1, OUTPUT);
-            pinMode(switchConfiguration[s].motorPin2, OUTPUT);
-            digitalWrite(switchConfiguration[s].motorPin1, LOW);
-            digitalWrite(switchConfiguration[s].motorPin2, LOW);
-        }
+#if NUM_MOTORS > 0
+    // Initialize configured motor driver outputs.
+    for (int m = 0; m < NUM_MOTORS; m++) {
+        pinMode(motorConfiguration[m].pin1, OUTPUT);
+        pinMode(motorConfiguration[m].pin2, OUTPUT);
+        digitalWrite(motorConfiguration[m].pin1, LOW);
+        digitalWrite(motorConfiguration[m].pin2, LOW);
     }
+#endif
 
 	// initialize LED pins
 	for (int i = 0; i < NUM_LEDS; i++) {
@@ -312,7 +319,7 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 
 		// Not a level crossing or a bascule bridge, so at this point we assume we received a switch command
 
-		// find switch in servoConfiguration array
+		// Find the switch configuration for this Rocrail port.
 		int switchIndex = -1;
 		for (int s = 0; s < NUM_SWITCHES; s++) {
 			if (switchConfiguration[s].rocRailPort == rr_port1) {
@@ -325,58 +332,91 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 			return;
 		}
 
-		// query param1 attribute. This is the "straight" position of the switch servo motor.
-		// defaults to SWITCHSERVO_MIN
+		TSwitchConfiguration &switchConfig = switchConfiguration[switchIndex];
+		int servoIndex = switchConfig.servoIndex;
+		int servo2Index = switchConfig.servo2Index;
+		int motorIndex = switchConfig.motorIndex;
+		int motor2Index = switchConfig.motor2Index;
+
+		if (servoIndex < -1 || servoIndex >= NUM_SERVOS ||
+			servo2Index < -1 || servo2Index >= NUM_SERVOS ||
+			motorIndex < -1 || motorIndex >= NUM_MOTORS ||
+			motor2Index < -1 || motor2Index >= NUM_MOTORS) {
+			mcLog2("Invalid actuator index for switch " + String(switchIndex) + ".", LOG_ERR);
+			return;
+		}
+		if ((servoIndex >= 0 && servoIndex == servo2Index) ||
+			(motorIndex >= 0 && motorIndex == motor2Index)) {
+			mcLog2("Duplicate actuator index for switch " + String(switchIndex) + ".", LOG_ERR);
+			return;
+		}
+
+		bool hasServo = servoIndex >= 0 || servo2Index >= 0;
+		bool hasMotor = motorIndex >= 0 || motor2Index >= 0;
+		if (!hasServo && !hasMotor) {
+			mcLog2("No actuator assigned to switch " + String(switchIndex) + ".", LOG_ERR);
+			return;
+		}
+
 		int rr_param1 = SWITCHSERVO_MIN;
-		if (element->QueryIntAttribute("param1", &rr_param1) != XML_SUCCESS) {
-			mcLog2("Error in <sw> message: param1 attribute not found or wrong type. Using default value.", LOG_ERR);
-		}
-		if (rr_param1 < SWITCHSERVO_MIN_ALLOWED || rr_param1 > SWITCHSERVO_MAX_ALLOWED) {
-			// Reset angle back to standard if angle is out of bounds
-			// User has obviously forgotten to configure servo angle in Rocrail properly
-			// To protect the servo, the default value is used
-			mcLog2("Error in <sw> message: param1 attribute out of bounds. Using default value.", LOG_ERR);
-			rr_param1 = SWITCHSERVO_MIN;
-		}
-		if (DEBUG_MQTT_MESSAGES) {
-			mcLog2("param1: " + String(rr_param1), LOG_DEBUG);
-		}
-
-		// query value1 attribute. This is the "turnout" position of the switch servo motor.
-		// defaults to SWITCHSERVO_MAX
 		int rr_value1 = SWITCHSERVO_MAX;
-		if (element->QueryIntAttribute("value1", &rr_value1) != XML_SUCCESS) {
-			mcLog2("Error in <sw> message: value1 attribute not found or wrong type. Using default value.", LOG_ERR);
-		}
-		if (rr_value1 < SWITCHSERVO_MIN_ALLOWED || rr_value1 > SWITCHSERVO_MAX_ALLOWED) {
-			// Reset angle back to standard if angle is out of bounds
-			// User has obviously forgotten to configure servo angle in Rocrail properly
-			// To protect the servo, the default value is used
-			mcLog2("Error in <sw> message: value1 attribute out of bounds. Using default value.", LOG_ERR);
-			rr_value1 = SWITCHSERVO_MAX;
-		}
-		if (DEBUG_MQTT_MESSAGES) {
-			mcLog2("value1: " + String(rr_value1), LOG_DEBUG);
+		if (hasServo) {
+			// param1 is the straight angle and value1 is the turnout angle.
+			if (element->QueryIntAttribute("param1", &rr_param1) != XML_SUCCESS) {
+				mcLog2("Error in <sw> message: param1 attribute not found or wrong type. Using default value.", LOG_ERR);
+			}
+			if (rr_param1 < SWITCHSERVO_MIN_ALLOWED || rr_param1 > SWITCHSERVO_MAX_ALLOWED) {
+				mcLog2("Error in <sw> message: param1 attribute out of bounds. Using default value.", LOG_ERR);
+				rr_param1 = SWITCHSERVO_MIN;
+			}
+			if (DEBUG_MQTT_MESSAGES) {
+				mcLog2("param1: " + String(rr_param1), LOG_DEBUG);
+			}
+			if (element->QueryIntAttribute("value1", &rr_value1) != XML_SUCCESS) {
+				mcLog2("Error in <sw> message: value1 attribute not found or wrong type. Using default value.", LOG_ERR);
+			}
+			if (rr_value1 < SWITCHSERVO_MIN_ALLOWED || rr_value1 > SWITCHSERVO_MAX_ALLOWED) {
+				mcLog2("Error in <sw> message: value1 attribute out of bounds. Using default value.", LOG_ERR);
+				rr_value1 = SWITCHSERVO_MAX;
+			}
+			if (DEBUG_MQTT_MESSAGES) {
+				mcLog2("value1: " + String(rr_value1), LOG_DEBUG);
+			}
 		}
 
-		// at this stage, all parameters are parsed and checks are completed. Time to flip a switch!
-
-		// release virtual switch sensor on old switching side
 		sendSwitchSensorEvent(switchIndex, 1 - switchCommand, false);
 
-		// flip switch
 		int servoAngle = (switchCommand == 1) ? rr_param1 : rr_value1;
-		mcLog2("Flipping switch index " + String(switchIndex) + " to angle " + String(servoAngle), LOG_INFO);
-		setServoAngle(switchConfiguration[switchIndex].servoIndex, servoAngle);
-		// if double slip switch, a second servo might need to be switched
-		if (switchConfiguration[switchIndex].servo2Index >= 0) {
-			servoAngle = ((switchCommand == 1) ^ (switchConfiguration[switchIndex].servo2Reverse)) ? rr_param1 : rr_value1;
+		if (servoIndex >= 0) {
+			mcLog2("Flipping switch index " + String(switchIndex) + " to angle " + String(servoAngle), LOG_INFO);
+			setServoAngle(servoIndex, servoAngle);
+		}
+		if (servo2Index >= 0) {
+			servoAngle = ((switchCommand == 1) ^ switchConfig.servo2Reverse) ? rr_param1 : rr_value1;
 			mcLog2("Turning 2nd servo of switch index " + String(switchIndex) + " to angle " + String(servoAngle), LOG_DEBUG);
-			setServoAngle(switchConfiguration[switchIndex].servo2Index, servoAngle);
+			setServoAngle(servo2Index, servoAngle);
 		}
 
-		// trigger virtual switch sensor on new switching side
-		sendSwitchSensorEvent(switchIndex, switchCommand, true);
+#if NUM_MOTORS > 0
+		switchMotor[switchIndex].command = switchCommand;
+		switchMotor[switchIndex].pending = hasMotor;
+		switchMotor[switchIndex].motor1Active = motorIndex >= 0;
+		switchMotor[switchIndex].motor2Active = motor2Index >= 0;
+		if (motorIndex >= 0) {
+			digitalWrite(motorConfiguration[motorIndex].pin1, switchCommand == 1 ? HIGH : LOW);
+			digitalWrite(motorConfiguration[motorIndex].pin2, switchCommand == 1 ? LOW : HIGH);
+			switchMotor[switchIndex].motor1Started_ms = millis();
+		}
+		if (motor2Index >= 0) {
+			digitalWrite(motorConfiguration[motor2Index].pin1, switchCommand == 1 ? HIGH : LOW);
+			digitalWrite(motorConfiguration[motor2Index].pin2, switchCommand == 1 ? LOW : HIGH);
+			switchMotor[switchIndex].motor2Started_ms = millis();
+		}
+#endif
+
+		if (!hasMotor) {
+			sendSwitchSensorEvent(switchIndex, switchCommand, true);
+		}
 
 		return;
 		// end of switch command handling
@@ -2141,6 +2181,7 @@ void loop()
 {
 	loopMattzoController();
 	checkEnableServoSleepMode();
+	processSwitchMotors();
 	signalLoop();
 	monitorSensors();
 	levelCrossingLoop();
@@ -2150,21 +2191,42 @@ void loop()
 
 void processSwitchMotors()
 {
+#if NUM_MOTORS > 0
     unsigned long now_ms = millis();
     for (int s = 0; s < NUM_SWITCHES; s++) {
-        if (!switchMotor[s].active) {
+        if (!switchMotor[s].pending) {
             continue;
         }
 
-        unsigned long runTime_ms = (switchMotor[s].command == 1)
-            ? switchConfiguration[s].straightRun_ms
-            : switchConfiguration[s].turnoutRun_ms;
-        if (now_ms - switchMotor[s].started_ms >= runTime_ms) {
-            digitalWrite(switchConfiguration[s].motorPin1, LOW);
-            digitalWrite(switchConfiguration[s].motorPin2, LOW);
-            switchMotor[s].active = false;
+        int motorIndex = switchConfiguration[s].motorIndex;
+        if (switchMotor[s].motor1Active) {
+            unsigned long runTime_ms = (switchMotor[s].command == 1)
+                ? motorConfiguration[motorIndex].straightRun_ms
+                : motorConfiguration[motorIndex].turnoutRun_ms;
+            if (now_ms - switchMotor[s].motor1Started_ms >= runTime_ms) {
+                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
+                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                switchMotor[s].motor1Active = false;
+            }
+        }
+
+        motorIndex = switchConfiguration[s].motor2Index;
+        if (switchMotor[s].motor2Active) {
+            unsigned long runTime_ms = (switchMotor[s].command == 1)
+                ? motorConfiguration[motorIndex].straightRun_ms
+                : motorConfiguration[motorIndex].turnoutRun_ms;
+            if (now_ms - switchMotor[s].motor2Started_ms >= runTime_ms) {
+                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
+                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                switchMotor[s].motor2Active = false;
+            }
+        }
+
+        if (!switchMotor[s].motor1Active && !switchMotor[s].motor2Active) {
+            switchMotor[s].pending = false;
             sendSwitchSensorEvent(s, switchMotor[s].command, true);
-            mcLog2("Motor switch index " + String(s) + " stopped.", LOG_INFO);
+            mcLog2("Motor actuators for switch index " + String(s) + " stopped.", LOG_INFO);
         }
     }
+#endif
 }
