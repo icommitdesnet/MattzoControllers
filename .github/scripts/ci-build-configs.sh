@@ -14,9 +14,15 @@ mkdir -p conf/my
 cp conf/default/network_config.h conf/my/network_config.h
 [ -f my_platformio.ini ] || cp my_platformio.example.ini my_platformio.ini
 
+# Example configs that are not meant to compile (placeholders)
+skip=(MLC_conf_empty.h)
+
 configs=(conf/default/controller_config.h)
 for dir in "$@"; do
-  while IFS= read -r f; do configs+=("$f"); done < <(find "$dir" -name '*.h' | sort)
+  while IFS= read -r f; do
+    for s in "${skip[@]}"; do [ "$(basename "$f")" = "$s" ] && continue 2; done
+    configs+=("$f")
+  done < <(find "$dir" -name '*.h' | sort)
 done
 
 failed=()
