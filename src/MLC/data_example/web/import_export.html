@@ -1,0 +1,40 @@
+<p>Import or download each configuration independently. Uploads are validated and saved
+  before the controller restarts.</p>
+<fieldset class="file-transfer">
+  <legend>Network configuration</legend>
+  <div class="transfer-method">
+    <h2>Download</h2>
+    <p>Save the current network_config.json file used for WiFi, MQTT, and logging settings.</p>
+    <a class="button secondary" href="/download/network-config">Download network_config.json</a>
+  </div>
+  <div class="transfer-method">
+    <h2>Upload</h2>
+    <p>Choose a network_config.json file to validate and apply.</p>
+    <div class="transfer-controls">
+      <label class="file-input" for="network-config-file">Select file
+        <input id="network-config-file" type="file" accept=".json,application/json">
+      </label>
+      <button id="upload-network-config" type="button">Upload and apply</button>
+    </div>
+    <p id="network-config-transfer-status" class="status" role="status" aria-live="polite"></p>
+  </div>
+</fieldset>
+<fieldset class="file-transfer">
+  <legend>Controller configuration</legend>
+  <div class="transfer-method">
+    <h2>Download</h2>
+    <p>Save the current controller_config.json file used for hardware ports and functions.</p>
+    <a class="button secondary" href="/download/controller-config">Download controller_config.json</a>
+  </div>
+  <div class="transfer-method">
+    <h2>Upload</h2>
+    <p>Choose a controller_config.json file to validate and apply.</p>
+    <div class="transfer-controls">
+      <label class="file-input" for="controller-config-file">Select file
+        <input id="controller-config-file" type="file" accept=".json,application/json">
+      </label>
+      <button id="upload-controller-config" type="button">Upload and apply</button>
+    </div>
+    <p id="controller-config-transfer-status" class="status" role="status" aria-live="polite"></p>
+  </div>
+</fieldset>

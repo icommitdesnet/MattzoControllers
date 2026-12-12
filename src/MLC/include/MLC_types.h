@@ -1,6 +1,13 @@
 #pragma once
 #include "Arduino.h"
 
+#define MAX_NUM_SERVOS 16
+#define MAX_NUM_MOTORS 48
+#define MAX_NUM_LEDS 16
+#define MAX_NUM_SENSORS 48
+#define MAX_NUM_SWITCHES 24
+#define MAX_NUM_SIGNALS 8
+
 typedef struct {
 	// Digital output pins for switch servos (pins like D0, D1 etc. for ESP-8266 I/O pins, numbers like 0, 1 etc. for pins of the PCA9685)
 	uint8_t pin;
@@ -19,9 +26,11 @@ typedef struct {
 } TServoConfiguration;
 
 typedef struct {
-	// Motor-driver input pins connected directly to the ESP-8266.
+	// Motor-driver input pins on the selected digital-output hardware.
 	uint8_t pin1;
 	uint8_t pin2;
+	// 0: ESP8266 GPIO, 0x20+: MCP23017, 0x40+: PCA9685.
+	uint8_t pinType;
 	unsigned long straightRun_ms;
 	unsigned long turnoutRun_ms;
 } TMotorConfiguration;
@@ -134,6 +143,9 @@ typedef struct {
 	// overshoot sensor index
 	// -1: no overshoot sensor used
 	int overshootSensorIndex;
+	uint8_t numberOfAspects;
+	uint8_t numberOfLEDs;
+	uint8_t numberOfServos;
 } TSignalConfiguration;
 
 
@@ -330,3 +342,51 @@ typedef struct {
 	// Minimum time to display the speed on the display before switching to a "Screensaver" (in ms)
 	unsigned int timeToShowResults;
 } TSpeedometerConfiguration;
+
+typedef struct {
+	uint8_t numServos;
+	uint8_t numMotors;
+	uint8_t numLeds;
+	uint8_t numSensors;
+	uint8_t numSwitches;
+	uint8_t numSignals;
+	uint8_t numCrossingBoomBarriers;
+	uint8_t numCrossingLeds;
+	uint8_t numCrossingSensors;
+	uint8_t numCrossingTracks;
+	uint8_t numBridgeLeaves;
+
+	TServoConfiguration servos[MAX_NUM_SERVOS];
+	TMotorConfiguration motors[MAX_NUM_MOTORS];
+	TLEDConfiguration leds[MAX_NUM_LEDS];
+	TSensorConfiguration sensors[MAX_NUM_SENSORS];
+	TSwitchConfiguration switches[MAX_NUM_SWITCHES];
+	TSignalConfiguration signals[MAX_NUM_SIGNALS];
+	TLevelCrossingConfiguration levelCrossing;
+	TBridgeConfiguration bridge;
+	TSpeedometerConfiguration speedometer;
+
+	bool remoteSensorsEnabled;
+	bool levelCrossingEnabled;
+	bool bridgeEnabled;
+	bool speedometerEnabled;
+	bool triggerEmergencyBrakeOnDisconnect;
+} MLCControllerConfiguration;
+
+typedef struct {
+	bool usePCA9685;
+	uint8_t numberOfPCA9685s;
+	bool useMCP23017;
+	uint8_t numberOfMCP23017s;
+	bool pca9685OePinInstalled;
+	uint8_t pca9685OePin;
+	bool useU8g2;
+	bool statusLedInstalled;
+	uint8_t statusLedPin;
+	bool statusLedReverse;
+	int statusLedPower;
+} MLCControllerHardwareConfiguration;
+
+extern MLCControllerConfiguration controllerConfiguration;
+extern const MLCControllerHardwareConfiguration controllerHardwareConfiguration;
+extern const char firmwareBuildTimestamp[];

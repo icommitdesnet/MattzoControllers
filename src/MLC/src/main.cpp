@@ -11,13 +11,10 @@
 #include <Servo.h>
 
 #include "../conf/my/controller_config.h"
-#include "../conf/my/network_config.h"
+#include <ConfigurationPortal.h>
+#include <loadControllerConfiguration.h>
+#include <loadNetworkConfiguration.h>
 
-#ifndef NUM_MOTORS
-#define NUM_MOTORS 0
-#endif
-
-#include "MLC_check.h"
 #include "MattzoController_Library.h" // MattzoController library file
 
 #if USE_PCA9685
@@ -45,6 +42,80 @@ Adafruit_PWMServoDriver pca9685[NUM_PCA9685s];
 
 #include "MLC.h"
 
+const char *WIFI_SSID = nullptr;
+const char *WIFI_PASSWORD = nullptr;
+const char *MQTT_BROKER_IP = nullptr;
+int MQTT_BROKER_PORT = 1883;
+int MQTT_KEEP_ALIVE_INTERVAL = 10;
+int LOGLEVEL_SERIAL = LOG_INFO;
+int LOGLEVEL_SYSLOG = LOG_INFO;
+bool SYSLOG_ENABLED = false;
+const char *SYSLOG_SERVER = nullptr;
+int SYSLOG_PORT = 514;
+const char *OTA_PASSWORD = nullptr;
+MCNetworkConfiguration *networkConfiguration;
+MLCControllerConfiguration controllerConfiguration;
+const char firmwareBuildTimestamp[] = __DATE__ " " __TIME__;
+const MLCControllerHardwareConfiguration controllerHardwareConfiguration = {
+	USE_PCA9685,
+	NUM_PCA9685s,
+	USE_MCP23017,
+	NUM_MCP23017s,
+	PCA9685_OE_PIN_INSTALLED,
+	PCA9685_OE_PIN,
+	USE_U8G2,
+	STATUS_LED_PIN_INSTALLED,
+	STATUS_LED_PIN,
+	STATUS_LED_REVERSE,
+	STATUS_LED_POWER
+};
+bool TRIGGER_EBREAK_UPON_DISCONNECT = true;
+const char *MC_HOSTNAME = "MLC";
+const char *SYSLOG_APP_NAME = "MLC";
+bool configurationPortalActive = false;
+
+namespace {
+constexpr uint8_t WIFI_CONNECT_ATTEMPTS = 5;
+constexpr unsigned long WIFI_CONNECT_TIMEOUT_MS = 15000;
+
+bool waitForWiFiConnection()
+{
+	for (uint8_t attempt = 1; attempt <= WIFI_CONNECT_ATTEMPTS; ++attempt) {
+		Serial.printf("WiFi connection attempt %u of %u.\n", attempt, WIFI_CONNECT_ATTEMPTS);
+		const unsigned long attemptStarted_ms = millis();
+		while (WiFi.status() != WL_CONNECTED &&
+			millis() - attemptStarted_ms < WIFI_CONNECT_TIMEOUT_MS) {
+			updateStatusLED();
+			delay(100);
+		}
+		updateStatusLED();
+		if (WiFi.status() == WL_CONNECTED) {
+			return true;
+		}
+		if (attempt < WIFI_CONNECT_ATTEMPTS) {
+			WiFi.disconnect();
+			const unsigned long retryDelayStarted_ms = millis();
+			while (millis() - retryDelayStarted_ms < 250) {
+				updateStatusLED();
+				delay(100);
+			}
+			WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+		}
+	}
+	return false;
+}
+
+void startSetupPortal()
+{
+	if (!startConfigurationPortal(networkConfiguration, mattzoControllerId)) {
+		while (true) {
+			delay(1000);
+		}
+	}
+	configurationPortalActive = true;
+}
+}
+
 // Power management for PCA9685
 // Flag that keeps the present sleep mode state
 bool pca9685SleepMode = false;
@@ -52,15 +123,15 @@ bool pca9685SleepMode = false;
 unsigned long pca9685SleepModeFrom_ms = 0;
 
 // SERVO ARRAY
-struct MattzoServo mattzoServo[NUM_SERVOS];
+struct MattzoServo mattzoServo[MAX_NUM_SERVOS];
 
 // SIGNAL ARRAY
-struct MattzoSignal mattzoSignal[NUM_SIGNALS];
+struct MattzoSignal mattzoSignal[MAX_NUM_SIGNALS];
 
 // SENSOR VARIABLES
-bool sensorState[NUM_SENSORS];
-int sensorTriggerState[NUM_SENSORS];
-unsigned long lastSensorContact_ms[NUM_SENSORS];
+bool sensorState[MAX_NUM_SENSORS];
+int sensorTriggerState[MAX_NUM_SENSORS];
+unsigned long lastSensorContact_ms[MAX_NUM_SENSORS];
 
 // SPECIAL USE OBJECTS
 LevelCrossing levelCrossing;
@@ -76,7 +147,50 @@ struct SwitchMotor {
     unsigned long motor2Started_ms = 0;
 };
 
-SwitchMotor switchMotor[NUM_SWITCHES];
+SwitchMotor switchMotor[MAX_NUM_SWITCHES];
+
+void setPCA9685SleepMode(bool onOff);
+
+void setMotorPin(const TMotorConfiguration &motor, uint8_t pin, uint8_t value)
+{
+	if (motor.pinType == 0) {
+		digitalWrite(pin, value);
+		return;
+	}
+#if USE_MCP23017
+	if (motor.pinType >= MCP23017_SENSOR_PIN_TYPE && motor.pinType < 0x40) {
+		const int board = motor.pinType - MCP23017_SENSOR_PIN_TYPE;
+		mcp23017[board].digitalWrite(pin, value);
+		return;
+	}
+#endif
+#if USE_PCA9685
+	if (motor.pinType >= 0x40) {
+		const int board = motor.pinType - 0x40;
+		setPCA9685SleepMode(false);
+		if (value == HIGH) {
+			pca9685[board].setPWM(pin, 4096, 0);
+		} else {
+			pca9685[board].setPWM(pin, 0, 4096);
+		}
+	}
+#endif
+}
+
+bool hasActivePCA9685Motor()
+{
+	for (int switchIndex = 0; switchIndex < NUM_SWITCHES; ++switchIndex) {
+		if (switchMotor[switchIndex].motor1Active) {
+			const int motorIndex = switchConfiguration[switchIndex].motorIndex;
+			if (motorIndex >= 0 && motorConfiguration[motorIndex].pinType >= 0x40) return true;
+		}
+		if (switchMotor[switchIndex].motor2Active) {
+			const int motorIndex = switchConfiguration[switchIndex].motor2Index;
+			if (motorIndex >= 0 && motorConfiguration[motorIndex].pinType >= 0x40) return true;
+		}
+	}
+	return false;
+}
 
 void setup()
 {
@@ -84,6 +198,37 @@ void setup()
 	int m;
 #endif
 	Serial.begin(115200);
+	randomSeed(ESP.getCycleCount());
+	mattzoControllerId = getMattzoControllerId();
+	networkConfiguration = loadNetworkConfiguration("/config/network_config.json");
+	if (networkConfiguration == nullptr) {
+		Serial.println("Network configuration unavailable; starting setup portal.");
+		startSetupPortal();
+		return;
+	}
+	if (!loadControllerConfiguration("/config/controller_config.json")) {
+		Serial.println("Controller configuration unavailable; starting setup portal.");
+		startSetupPortal();
+		return;
+	}
+	TRIGGER_EBREAK_UPON_DISCONNECT = controllerConfiguration.triggerEmergencyBrakeOnDisconnect;
+	WIFI_SSID = networkConfiguration->WiFi->SSID.c_str();
+	WIFI_PASSWORD = networkConfiguration->WiFi->password.c_str();
+	MQTT_BROKER_IP = networkConfiguration->MQTT->ServerAddress.c_str();
+	MQTT_BROKER_PORT = networkConfiguration->MQTT->ServerPort;
+	MQTT_KEEP_ALIVE_INTERVAL = networkConfiguration->MQTT->KeepAlive;
+	LOGLEVEL_SERIAL = networkConfiguration->Logging->Serial->min_level;
+	LOGLEVEL_SYSLOG = networkConfiguration->Logging->Serial->min_level;
+	SYSLOG_ENABLED = networkConfiguration->Logging->SysLog->Enabled;
+	SYSLOG_SERVER = networkConfiguration->Logging->SysLog->ServerAddress.c_str();
+	SYSLOG_PORT = networkConfiguration->Logging->SysLog->ServerPort;
+	OTA_PASSWORD = networkConfiguration->otaPassword.c_str();
+	if (!networkConfiguration->hostname.empty()) {
+		MC_HOSTNAME = networkConfiguration->hostname.c_str();
+	}
+	if (!networkConfiguration->Logging->SysLog->AppName.empty()) {
+		SYSLOG_APP_NAME = networkConfiguration->Logging->SysLog->AppName.c_str();
+	}
 
 	// initialize PWM Servo Driver object (for PCA9685)
 #if USE_PCA9685
@@ -104,15 +249,23 @@ void setup()
 	setupU8g2();
 #endif
 
-#if NUM_MOTORS > 0
-    // Initialize configured motor driver outputs.
-    for (int m = 0; m < NUM_MOTORS; m++) {
-        pinMode(motorConfiguration[m].pin1, OUTPUT);
-        pinMode(motorConfiguration[m].pin2, OUTPUT);
-        digitalWrite(motorConfiguration[m].pin1, LOW);
-        digitalWrite(motorConfiguration[m].pin2, LOW);
-    }
+	// Initialize configured motor driver outputs.
+	for (int m = 0; m < NUM_MOTORS; m++) {
+		const TMotorConfiguration &motor = motorConfiguration[m];
+		if (motor.pinType == 0) {
+			pinMode(motor.pin1, OUTPUT);
+			pinMode(motor.pin2, OUTPUT);
+		}
+#if USE_MCP23017
+		else if (motor.pinType >= MCP23017_SENSOR_PIN_TYPE && motor.pinType < 0x40) {
+			const int board = motor.pinType - MCP23017_SENSOR_PIN_TYPE;
+			mcp23017[board].pinMode(motor.pin1, OUTPUT);
+			mcp23017[board].pinMode(motor.pin2, OUTPUT);
+		}
 #endif
+		setMotorPin(motor, motor.pin1, LOW);
+		setMotorPin(motor, motor.pin2, LOW);
+	}
 
 	// initialize LED pins
 	for (int i = 0; i < NUM_LEDS; i++) {
@@ -134,25 +287,33 @@ void setup()
 
 	// initialize sensor pins
 	for (int i = 0; i < NUM_SENSORS; i++) {
-		if (sensorConfiguration[i].pinType == LOCAL_SENSOR_PIN_TYPE) {
+		if (sensorPortConfiguration[i].pinType == LOCAL_SENSOR_PIN_TYPE) {
 			// sensor connected directly to the controller
-			pinMode(sensorConfiguration[i].pin, INPUT_PULLUP);
-			sensorTriggerState[i] = (sensorConfiguration[i].pin == D8) ? HIGH : LOW;
+			pinMode(sensorPortConfiguration[i].pin, INPUT_PULLUP);
+			sensorTriggerState[i] = (sensorPortConfiguration[i].pin == D8) ? HIGH : LOW;
 		}
 #if USE_MCP23017
-		else if (sensorConfiguration[i].pinType >= MCP23017_SENSOR_PIN_TYPE && sensorConfiguration[i].pinType < 0x40) {
+		else if (sensorPortConfiguration[i].pinType >= MCP23017_SENSOR_PIN_TYPE && sensorPortConfiguration[i].pinType < 0x40) {
 			// sensor connected to MCP23017
-			m = sensorConfiguration[i].pinType - MCP23017_SENSOR_PIN_TYPE; // index of the MCP23017
-			mcp23017[m].pinMode(sensorConfiguration[i].pin, INPUT);
-			mcp23017[m].pullUp(sensorConfiguration[i].pin, HIGH); // turn on a 100K pull-up resistor internally
+			m = sensorPortConfiguration[i].pinType - MCP23017_SENSOR_PIN_TYPE; // index of the MCP23017
+			mcp23017[m].pinMode(sensorPortConfiguration[i].pin, INPUT);
+			mcp23017[m].pullUp(sensorPortConfiguration[i].pin, HIGH); // turn on a 100K pull-up resistor internally
 			sensorTriggerState[i] = LOW;
 		}
 #endif
 		sensorState[i] = false;
 	}
 
-	// load config from EEPROM, initialize Wifi, MQTT etc.
+	// load config from EEPROM, initialize WiFi, MQTT etc.
 	setupMattzoController(true);
+	if (!waitForWiFiConnection()) {
+		Serial.println("WiFi connection failed after 5 attempts; starting setup portal.");
+		startSetupPortal();
+		return;
+	}
+	if (!startConfigurationPortal(networkConfiguration, mattzoControllerId, true)) {
+		Serial.println("Setup portal unavailable; continuing with the normal WiFi connection.");
+	}
 
 	// reset all signals
 	initializeAllSignals();
@@ -397,22 +558,24 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 			setServoAngle(servo2Index, servoAngle);
 		}
 
-#if NUM_MOTORS > 0
 		switchMotor[switchIndex].command = switchCommand;
 		switchMotor[switchIndex].pending = hasMotor;
 		switchMotor[switchIndex].motor1Active = motorIndex >= 0;
 		switchMotor[switchIndex].motor2Active = motor2Index >= 0;
 		if (motorIndex >= 0) {
-			digitalWrite(motorConfiguration[motorIndex].pin1, switchCommand == 1 ? HIGH : LOW);
-			digitalWrite(motorConfiguration[motorIndex].pin2, switchCommand == 1 ? LOW : HIGH);
+			setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin1,
+				switchCommand == 1 ? HIGH : LOW);
+			setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin2,
+				switchCommand == 1 ? LOW : HIGH);
 			switchMotor[switchIndex].motor1Started_ms = millis();
 		}
 		if (motor2Index >= 0) {
-			digitalWrite(motorConfiguration[motor2Index].pin1, switchCommand == 1 ? HIGH : LOW);
-			digitalWrite(motorConfiguration[motor2Index].pin2, switchCommand == 1 ? LOW : HIGH);
+			setMotorPin(motorConfiguration[motor2Index], motorConfiguration[motor2Index].pin1,
+				switchCommand == 1 ? HIGH : LOW);
+			setMotorPin(motorConfiguration[motor2Index], motorConfiguration[motor2Index].pin2,
+				switchCommand == 1 ? LOW : HIGH);
 			switchMotor[switchIndex].motor2Started_ms = millis();
 		}
-#endif
 
 		if (!hasMotor) {
 			sendSwitchSensorEvent(switchIndex, switchCommand, true);
@@ -644,7 +807,7 @@ void handleSignalMessageControlTypeDefault(int rr_port)
 		return;
 
 	for (int s = 0; s < NUM_SIGNALS; s++) {
-		for (int a = 0; a < NUM_SIGNAL_ASPECTS; a++) {
+		for (int a = 0; a < signalConfiguration[s].numberOfAspects; a++) {
 			if (signalConfiguration[s].aspectRocrailPort[a] == rr_port) {
 				// found the aspect that corresponds with rr_port
 				// -> set aspect a for signal s
@@ -685,6 +848,12 @@ void initializeAllSignals()
 // set signal index s to aspect index a
 void setSignalAspect(int s, int a)
 {
+	if (s < 0 || s >= NUM_SIGNALS || a < 0 ||
+		a >= signalConfiguration[s].numberOfAspects) {
+		mcLog2("Ignoring invalid signal/aspect index.", LOG_ERR);
+		return;
+	}
+
 	mcLog2("Setting signal index " + String(s) + " to aspect " + String(a), LOG_INFO);
 
 	if (mattzoSignal[s].currentAspect != a) {
@@ -694,7 +863,7 @@ void setSignalAspect(int s, int a)
 	}
 
 	// output debug messages for all LEDs of the signal
-	for (int l = 0; l < NUM_SIGNAL_LEDS; l++) {
+	for (int l = 0; l < signalConfiguration[s].numberOfLEDs; l++) {
 		if (signalConfiguration[s].aspectLEDPort[a] >= 0) {
 			int8_t ledLightAction = signalConfiguration[s].aspectLEDMapping[a][l];
 			mcLog2("Setting signal LED index " + String(l) + " of signal " + String(s) + " to light action " + String(ledLightAction), LOG_DEBUG);
@@ -702,7 +871,7 @@ void setSignalAspect(int s, int a)
 	}
 
 	// set the desired servo angle of the form signal
-	for (int servoIndex = 0; servoIndex < NUM_SIGNAL_SERVOS; servoIndex++) {
+	for (int servoIndex = 0; servoIndex < signalConfiguration[s].numberOfServos; servoIndex++) {
 		// skip servo if servo pin < 0 (this means "not used")
 		if (signalConfiguration[s].servoIndex[servoIndex] >= 0) {
 			int servoAngle = signalConfiguration[s].aspectServoAngle[servoIndex][a];
@@ -745,7 +914,7 @@ void signalLoop()
 {
 	for (int s = 0; s < NUM_SIGNALS; s++) {
 		// iterate through all configured LEDs for the signal and set it corresponding to the aspect LED matrix
-		for (int l = 0; l < NUM_SIGNAL_LEDS; l++) {
+		for (int l = 0; l < signalConfiguration[s].numberOfLEDs; l++) {
 			int ledPort = signalConfiguration[s].aspectLEDPort[l];
 			if (ledPort >= 0) {
 				bool currentLEDState = getSignalLEDState(s, mattzoSignal[s].currentAspect, l);
@@ -811,6 +980,11 @@ void handleSignalOvershootSensorEvent(int overshootSensorIndex)
 
 void sendSensorEvent2MQTT(int sensorIndex, bool sensorState)
 {
+	if (sensorIndex < 0 || sensorIndex >= NUM_SENSORS) {
+		mcLog2("Sensor event skipped (sensor index out of range: " + String(sensorIndex) + ")", LOG_DEBUG);
+		return;
+	}
+
 	int sensorPort = sensorIndex + 1;
 
 	if (sensorPort < 0) {
@@ -857,7 +1031,10 @@ void setLEDBySensorStates()
 
 bool isPhysicalSensor(int sensorIndex)
 {
-	return sensorConfiguration[sensorIndex].pinType == LOCAL_SENSOR_PIN_TYPE || sensorConfiguration[sensorIndex].pinType >= MCP23017_SENSOR_PIN_TYPE;
+	if (sensorIndex < 0 || sensorIndex >= NUM_SENSORS) {
+		return false;
+	}
+	return sensorPortConfiguration[sensorIndex].pinType == LOCAL_SENSOR_PIN_TYPE || sensorPortConfiguration[sensorIndex].pinType >= MCP23017_SENSOR_PIN_TYPE;
 }
 
 void monitorSensors()
@@ -866,15 +1043,15 @@ void monitorSensors()
 		// monitor local sensors
 		if (isPhysicalSensor(i)) {
 			int sensorValue = 0; // initialized to supress compiler warnings
-			if (sensorConfiguration[i].pinType == LOCAL_SENSOR_PIN_TYPE) {
+			if (sensorPortConfiguration[i].pinType == LOCAL_SENSOR_PIN_TYPE) {
 				// sensor directly connected to ESP-8266
-				sensorValue = digitalRead(sensorConfiguration[i].pin);
+				sensorValue = digitalRead(sensorPortConfiguration[i].pin);
 			}
 #if USE_MCP23017
-			else if (sensorConfiguration[i].pinType >= MCP23017_SENSOR_PIN_TYPE && sensorConfiguration[i].pinType < 0x40) {
+			else if (sensorPortConfiguration[i].pinType >= MCP23017_SENSOR_PIN_TYPE && sensorPortConfiguration[i].pinType < 0x40) {
 				// sensor connected to MCP23017
-				int m = sensorConfiguration[i].pinType - MCP23017_SENSOR_PIN_TYPE; // index of the MCP23017
-				sensorValue = mcp23017[m].digitalRead(sensorConfiguration[i].pin);
+				int m = sensorPortConfiguration[i].pinType - MCP23017_SENSOR_PIN_TYPE; // index of the MCP23017
+				sensorValue = mcp23017[m].digitalRead(sensorPortConfiguration[i].pin);
 			}
 #endif
 
@@ -912,9 +1089,9 @@ void handleRemoteSensorEvent(int mcId, int sensorAddress, bool sensorState)
 	// find sensor in sensor array
 	// if found, handle level crossing sensor event
 	for (int s = 0; s < NUM_SENSORS; s++) {
-		if (sensorConfiguration[s].pinType == REMOTE_SENSOR_PIN_TYPE) {
-			if (sensorConfiguration[s].remoteMattzoControllerId == mcId) {
-				if (sensorConfiguration[s].pin == sensorAddress) {
+		if (sensorPortConfiguration[s].pinType == REMOTE_SENSOR_PIN_TYPE) {
+			if (sensorPortConfiguration[s].remoteMattzoControllerId == mcId) {
+				if (sensorPortConfiguration[s].pin == sensorAddress) {
 					if (sensorState) {
 						mcLog2("Remote sensor " + String(mcId) + "-" + String(sensorAddress) + " triggered.", LOG_INFO);
 						handleSignalOvershootSensorEvent(s);
@@ -1031,8 +1208,9 @@ void checkEnableServoSleepMode()
 		}
 	}
 
-	// Switch PCA9685 power off if required
-	if (PCA9685_OE_PIN_INSTALLED && millis() > pca9685SleepModeFrom_ms && !pca9685SleepMode) {
+	if (hasActivePCA9685Motor()) {
+		pca9685SleepModeFrom_ms = millis() + PCA9685_POWER_OFF_AFTER_MS;
+	} else if (PCA9685_OE_PIN_INSTALLED && millis() > pca9685SleepModeFrom_ms && !pca9685SleepMode) {
 		setPCA9685SleepMode(true);
 	}
 }
@@ -1040,7 +1218,7 @@ void checkEnableServoSleepMode()
 // Releases or triggers a virtual switch sensor
 void sendSwitchSensorEvent(int switchIndex, int switchCommand, bool sensorState)
 {
-	if (switchIndex < 0 || switchIndex > NUM_SWITCHES) {
+	if (switchIndex < 0 || switchIndex >= NUM_SWITCHES) {
 		// This should never happen
 		mcLog2("sendSwitchSensorEvent() received switchIndex out of bounds: " + String(switchIndex), LOG_CRIT);
 		return;
@@ -1062,7 +1240,7 @@ void sendSwitchSensorEvent(int switchIndex, int switchCommand, bool sensorState)
 // switches a signal on or off
 void setLED(int ledIndex, bool ledState)
 {
-	if (ledIndex < 0)
+	if (ledIndex < 0 || ledIndex >= NUM_LEDS)
 		return;
 
 	// mcLog2("Setting led index " + String(ledIndex) + " to " + (ledState ? "on" : "off"), LOG_DEBUG);
@@ -1098,7 +1276,7 @@ void setLED(int ledIndex, bool ledState)
 // fades a signal. "brightness" is a value between 0 (off) and 1023 (full bright)
 void fadeLED(int ledIndex, int brightness)
 {
-	if (ledIndex < 0)
+	if (ledIndex < 0 || ledIndex >= NUM_LEDS)
 		return;
 
 	brightness = min(max(brightness, 0), 1023);
@@ -1301,7 +1479,7 @@ void levelCrossingLightLoop()
 		} else {
 			// simple on-off light
 			// determine if blinking light is in first or second half of blinking period
-			bool firstPeriod = timeElapsed_ms < (lightConfiguration.flashingPeriod_ms / 2);
+			bool firstPeriod = timeElapsed_ms < static_cast<long>(lightConfiguration.flashingPeriod_ms / 2);
 			// For simple on-off blinking, light is active only in the first half of the blinking period.
 			setLED(lightConfiguration.ledIndex, lightActive && firstPeriod);
 		};
@@ -2171,7 +2349,7 @@ void speedometerLoop()
 		}
 		u8g2.sendBuffer();
 
-		rotor = (++rotor % 4);
+		rotor = (rotor + 1) % 4;
 		speedometer.animationDelay = actMillis;
 	}
 #endif
@@ -2179,6 +2357,11 @@ void speedometerLoop()
 
 void loop()
 {
+	if (configurationPortalActive) {
+		handleConfigurationPortal();
+		return;
+	}
+
 	loopMattzoController();
 	checkEnableServoSleepMode();
 	processSwitchMotors();
@@ -2187,11 +2370,11 @@ void loop()
 	levelCrossingLoop();
 	basculeBridgeLoop();
 	speedometerLoop();
+	handleConfigurationPortal();
 }
 
 void processSwitchMotors()
 {
-#if NUM_MOTORS > 0
     unsigned long now_ms = millis();
     for (int s = 0; s < NUM_SWITCHES; s++) {
         if (!switchMotor[s].pending) {
@@ -2204,8 +2387,8 @@ void processSwitchMotors()
                 ? motorConfiguration[motorIndex].straightRun_ms
                 : motorConfiguration[motorIndex].turnoutRun_ms;
             if (now_ms - switchMotor[s].motor1Started_ms >= runTime_ms) {
-                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
-                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin1, LOW);
+                setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin2, LOW);
                 switchMotor[s].motor1Active = false;
             }
         }
@@ -2216,8 +2399,8 @@ void processSwitchMotors()
                 ? motorConfiguration[motorIndex].straightRun_ms
                 : motorConfiguration[motorIndex].turnoutRun_ms;
             if (now_ms - switchMotor[s].motor2Started_ms >= runTime_ms) {
-                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
-                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin1, LOW);
+                setMotorPin(motorConfiguration[motorIndex], motorConfiguration[motorIndex].pin2, LOW);
                 switchMotor[s].motor2Active = false;
             }
         }
@@ -2228,5 +2411,4 @@ void processSwitchMotors()
             mcLog2("Motor actuators for switch index " + String(s) + " stopped.", LOG_INFO);
         }
     }
-#endif
 }

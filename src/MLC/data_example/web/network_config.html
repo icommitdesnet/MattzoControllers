@@ -1,0 +1,41 @@
+<p>Enter the controller's network settings. Saving restarts the controller.</p>
+<form method="post" action="/save">
+  <fieldset>
+    <legend>Network</legend>
+    <label>Hostname<input type="text" name="hostname" value="{{HOSTNAME}}"></label>
+    <label>OTA password<input type="password" name="otaPassword" value="{{OTA_PASSWORD}}"></label>
+  </fieldset>
+  <fieldset>
+    <legend>WiFi</legend>
+    <label>SSID<input type="text" name="ssid" value="{{WIFI_SSID}}"></label>
+    <label>WiFi password<input type="password" name="wifiPassword" value="{{WIFI_PASSWORD}}"></label>
+  </fieldset>
+  <fieldset>
+    <legend>MQTT</legend>
+    <label>Broker<input type="text" name="broker" value="{{MQTT_BROKER}}"></label>
+    <label>Port<input type="number" name="mqttPort" value="{{MQTT_PORT}}"></label>
+    <label>Keepalive<input type="number" name="keepalive" value="{{KEEPALIVE}}"></label>
+    <label>Ping<input type="number" name="ping" value="{{PING}}"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Logging</legend>
+    <label>Minimum level
+      <select name="minLevel">
+        <option value="debug" {{LEVEL_DEBUG}}>debug</option>
+        <option value="info" {{LEVEL_INFO}}>info</option>
+        <option value="warning" {{LEVEL_WARNING}}>warning</option>
+        <option value="error" {{LEVEL_ERROR}}>error</option>
+        <option value="fatal" {{LEVEL_FATAL}}>fatal</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="serialEnabled" value="1" {{SERIAL_ENABLED}}> Serial logging enabled</label>
+  </fieldset>
+  <fieldset>
+    <legend>Syslog</legend>
+    <label class="check"><input type="checkbox" name="syslogEnabled" value="1" {{SYSLOG_ENABLED}}> Syslog enabled</label>
+    <label>Server (blank uses MQTT broker)<input type="text" name="syslogServer" value="{{SYSLOG_SERVER}}"></label>
+    <label>Port<input type="number" name="syslogPort" value="{{SYSLOG_PORT}}"></label>
+    <label>Application name<input type="text" name="appname" value="{{SYSLOG_APPNAME}}"></label>
+  </fieldset>
+  <button type="submit">Save network configuration</button>
+</form>

@@ -1,0 +1,1179 @@
+{
+ "settings": {
+  "remoteSensorsEnabled": false,
+  "triggerEmergencyBrakeOnDisconnect": true
+ },
+ "ports": {
+  "servos": [
+   {
+    "pin": 0,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 1,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 2,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 3,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 4,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 5,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 6,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 7,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 8,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 9,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 10,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 11,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 12,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 13,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 14,
+    "pinType": 64,
+    "detachAfterUsage": true
+   },
+   {
+    "pin": 15,
+    "pinType": 64,
+    "detachAfterUsage": true
+   }
+  ],
+  "leds": [
+   {
+    "pin": 0,
+    "pinType": 33
+   },
+   {
+    "pin": 8,
+    "pinType": 33
+   },
+   {
+    "pin": 1,
+    "pinType": 33
+   },
+   {
+    "pin": 9,
+    "pinType": 33
+   },
+   {
+    "pin": 2,
+    "pinType": 33
+   },
+   {
+    "pin": 10,
+    "pinType": 33
+   },
+   {
+    "pin": 3,
+    "pinType": 33
+   },
+   {
+    "pin": 11,
+    "pinType": 33
+   },
+   {
+    "pin": 4,
+    "pinType": 33
+   },
+   {
+    "pin": 12,
+    "pinType": 33
+   },
+   {
+    "pin": 5,
+    "pinType": 33
+   },
+   {
+    "pin": 13,
+    "pinType": 33
+   },
+   {
+    "pin": 6,
+    "pinType": 33
+   },
+   {
+    "pin": 14,
+    "pinType": 33
+   },
+   {
+    "pin": 7,
+    "pinType": 33
+   },
+   {
+    "pin": 15,
+    "pinType": 33
+   }
+  ],
+  "sensors": [
+   {
+    "pin": 0,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 1,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 2,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 3,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 4,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 5,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 6,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 7,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 8,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 9,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 10,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 11,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 12,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 13,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 14,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": 15,
+    "pinType": 32,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   },
+   {
+    "pin": -1,
+    "pinType": 17,
+    "remoteMattzoControllerId": -1
+   }
+  ],
+  "motors": [
+   {
+    "pin1": 0,
+    "pin2": 2,
+    "pinType": 0,
+    "straightRun_ms": 1000,
+    "turnoutRun_ms": 1200
+   },
+   {
+    "pin1": 4,
+    "pin2": 5,
+    "pinType": 0,
+    "straightRun_ms": 1000,
+    "turnoutRun_ms": 1200
+   }
+  ]
+ },
+ "switches": [
+  {
+   "rocRailPort": 1,
+   "servoIndex": 0,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    16,
+    17
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 2,
+   "servoIndex": -1,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    18,
+    19
+   ],
+   "motorIndex": 1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 3,
+   "servoIndex": 2,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    20,
+    21
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 4,
+   "servoIndex": 3,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    22,
+    23
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 5,
+   "servoIndex": 4,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    24,
+    25
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 6,
+   "servoIndex": 5,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    26,
+    27
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 7,
+   "servoIndex": 6,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    28,
+    29
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 8,
+   "servoIndex": 7,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    30,
+    31
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 9,
+   "servoIndex": 8,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    32,
+    33
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 10,
+   "servoIndex": 9,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    34,
+    35
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 11,
+   "servoIndex": 10,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    36,
+    37
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 12,
+   "servoIndex": 11,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    38,
+    39
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 13,
+   "servoIndex": 12,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    40,
+    41
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 14,
+   "servoIndex": 13,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    42,
+    43
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 15,
+   "servoIndex": 14,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    44,
+    45
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 16,
+   "servoIndex": 15,
+   "servo2Index": -1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    46,
+    47
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1001,
+   "servoIndex": 0,
+   "servo2Index": 1,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    16,
+    17
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1002,
+   "servoIndex": 2,
+   "servo2Index": 3,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    18,
+    19
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1003,
+   "servoIndex": 4,
+   "servo2Index": 5,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    20,
+    21
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1004,
+   "servoIndex": 6,
+   "servo2Index": 7,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    22,
+    23
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1005,
+   "servoIndex": 8,
+   "servo2Index": 9,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    24,
+    25
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1006,
+   "servoIndex": 10,
+   "servo2Index": 11,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    26,
+    27
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1007,
+   "servoIndex": 12,
+   "servo2Index": 13,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    28,
+    29
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  },
+  {
+   "rocRailPort": 1008,
+   "servoIndex": 14,
+   "servo2Index": 15,
+   "servo2Reverse": false,
+   "triggerSensors": true,
+   "sensorIndex": [
+    30,
+    31
+   ],
+   "motorIndex": -1,
+   "motor2Index": -1
+  }
+ ],
+ "signals": [
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "aspectLEDPort": [
+    0,
+    1
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "aspectLEDPort": [
+    2,
+    3
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "aspectLEDPort": [
+    4,
+    5
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    31,
+    32,
+    33,
+    34
+   ],
+   "aspectLEDPort": [
+    6,
+    7
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    41,
+    42,
+    43,
+    44
+   ],
+   "aspectLEDPort": [
+    8,
+    9
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    51,
+    52,
+    53,
+    54
+   ],
+   "aspectLEDPort": [
+    10,
+    11
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    61,
+    62,
+    63,
+    64
+   ],
+   "aspectLEDPort": [
+    12,
+    13
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  },
+  {
+   "signalRocrailPort": 0,
+   "aspectRocrailPort": [
+    71,
+    72,
+    73,
+    74
+   ],
+   "aspectLEDPort": [
+    14,
+    15
+   ],
+   "aspectLEDMapping": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "fadeLEDduration": 0,
+   "servoIndex": [
+    -1,
+    -1
+   ],
+   "aspectServoAngle": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "overshootSensorIndex": -1
+  }
+ ],
+ "levelCrossing": {
+  "enabled": false,
+  "rocRailPort": -1,
+  "numTracks": 0,
+  "boomBarriers": [],
+  "bbClosingPeriod_ms": 2500,
+  "bbClosingDelayPrimary_ms": 0,
+  "bbClosingDelaySecondary_ms": 0,
+  "bbOpeningPeriod_ms": 2500,
+  "lights": [],
+  "sensorIndexBoomsClosed": -1,
+  "sensorIndexBoomsOpened": -1,
+  "sensorIndexFlipSwitch": -1,
+  "autonomousModeEnabled": false,
+  "trackReleaseTimeout_ms": 30000,
+  "sensors": []
+ },
+ "bridge": {
+  "enabled": false,
+  "rocRailPort": -1,
+  "signalRiverStop": -1,
+  "signalRiverPrep": -1,
+  "signalRiverGo": -1,
+  "signalBlinkLight": -1,
+  "sensorFullyDown": -1,
+  "sensorFullyUp": -1,
+  "leaves": []
+ },
+ "speedometer": {
+  "enabled": false,
+  "speedUnit": 0,
+  "lengthUnit": 0,
+  "sensorIndex": [
+   0,
+   1
+  ],
+  "distance_mm": 792,
+  "timeOut_ms": 3000,
+  "timeBetweenMeasurements_ms": 3000,
+  "timeToShowResults_ms": 5000
+ }
+}

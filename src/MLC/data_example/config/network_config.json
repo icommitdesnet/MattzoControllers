@@ -1,0 +1,30 @@
+{
+  "logging": {
+    "min_level": "info",
+    "serial": {
+      "enabled": true
+    },
+    "syslog": {
+      "enabled": false,
+      "server": "192.168.x.y",
+      "port": 514,
+      "appname": "MLC"
+    }
+  },
+  "network": {
+    "hostname": "mlc",
+    "otaPassword": "mattzobricks",
+    "type": "wifi"
+  },
+  "wifi": {
+    "SSID": "xxxxxx",
+    "password": "xxxxxx",
+    "wait": 500
+  },
+  "mqtt": {
+    "broker": "192.168.x.y",
+    "port": 1883,
+    "keepalive": 10,
+    "ping": 0
+  }
+}

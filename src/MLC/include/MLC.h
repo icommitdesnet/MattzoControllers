@@ -6,6 +6,33 @@
 // The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+#include "MLC_types.h"
+
+#define NUM_SERVOS controllerConfiguration.numServos
+#define NUM_MOTORS controllerConfiguration.numMotors
+#define NUM_LEDS controllerConfiguration.numLeds
+#define NUM_SENSORS controllerConfiguration.numSensors
+#define NUM_SWITCHES controllerConfiguration.numSwitches
+#define NUM_SIGNALS controllerConfiguration.numSignals
+#define NUM_BASCULE_BRIDGE_LEAFS controllerConfiguration.numBridgeLeaves
+#define LC_NUM_BOOM_BARRIERS controllerConfiguration.numCrossingBoomBarriers
+#define LC_NUM_LEDS controllerConfiguration.numCrossingLeds
+#define LC_NUM_SENSORS controllerConfiguration.numCrossingSensors
+#define LC_NUM_TRACKS controllerConfiguration.numCrossingTracks
+#define REMOTE_SENSORS_ENABLED controllerConfiguration.remoteSensorsEnabled
+#define LEVEL_CROSSING_CONNECTED controllerConfiguration.levelCrossingEnabled
+#define BASCULE_BRIDGE_CONNECTED controllerConfiguration.bridgeEnabled
+#define SPEEDOMETER_CONNECTED controllerConfiguration.speedometerEnabled
+#define servoConfiguration controllerConfiguration.servos
+#define motorConfiguration controllerConfiguration.motors
+#define ledConfiguration controllerConfiguration.leds
+#define sensorPortConfiguration controllerConfiguration.sensors
+#define switchConfiguration controllerConfiguration.switches
+#define signalConfiguration controllerConfiguration.signals
+#define levelCrossingConfiguration controllerConfiguration.levelCrossing
+#define bridgeConfiguration controllerConfiguration.bridge
+#define speedometerConfiguration controllerConfiguration.speedometer
+
 // Power management for PCA9685
 // The PWM signals on the PCA9685 can be automatically turned off after a servo operation to prevent servos from overheat and to save electricity.
 // Time after which servos will go to sleep mode (in milliseconds; 3000 = 3 sec.)
