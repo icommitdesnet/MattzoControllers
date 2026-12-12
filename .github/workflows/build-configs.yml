@@ -1,0 +1,57 @@
+name: Build all configurations
+
+on:
+  push:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # MLC and MTC4PF: one build per controller configuration (default + examples)
+  esp8266:
+    name: ${{ matrix.firmware }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [MLC, MTC4PF]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.firmware }}-${{ hashFiles(format('src/{0}/platformio.ini', matrix.firmware)) }}
+      - run: pip install platformio
+      - run: bash .github/scripts/ci-build-configs.sh src/${{ matrix.firmware }} esp12e conf/examples
+
+  # MTC4BT: configured through JSON files at runtime, so only the two board targets are built
+  mtc4bt:
+    name: MTC4BT (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [esp32, seeed_xiao_esp32-s3]
+    defaults:
+      run:
+        working-directory: src/MTC4BT
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-MTC4BT-${{ hashFiles('src/MTC4BT/platformio.ini') }}
+      - run: pip install platformio
+      # platformio.ini refers to variables that only my_platformio.ini defines
+      - run: cp my_platformio.ini.example my_platformio.ini
+      - run: pio run -e ${{ matrix.env }}
