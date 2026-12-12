@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Builds one firmware (MLC or MTC4PF) once per controller configuration:
+# Builds one firmware (MLC) once per controller configuration:
 # the default config plus every file below the given example directories.
+# Compiler warnings from the project's own files are reported as GitHub annotations
+# and in the job summary. Warnings never fail the job; build errors do.
 #
 # usage (from repo root): .github/scripts/ci-build-configs.sh <firmware-dir> <pio-env> [example-dir ...]
 # e.g.:                   .github/scripts/ci-build-configs.sh src/MLC esp12e conf/examples
 set -uo pipefail
 
 fw="$1"; env="$2"; shift 2
+root="$(git rev-parse --show-toplevel)"
 cd "$fw" || exit 2
+
+summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+log="$(mktemp)"
+allwarn="$(mktemp)"
 
 # conf/my and my_platformio.ini are git-ignored, so a fresh checkout has to create them
 mkdir -p conf/my
@@ -30,20 +37,55 @@ for cfg in "${configs[@]}"; do
   echo "::group::$fw: $cfg"
   cp "$cfg" conf/my/controller_config.h
   rm -rf ".pio/build/$env/src"   # force main.cpp to be rebuilt against the new config
-  if pio run -e "$env"; then
+  if pio run -e "$env" 2>&1 | tee "$log"; then
     echo "OK: $cfg"
   else
     failed+=("$cfg")
     echo "::error title=Build failed::$fw with $cfg"
   fi
+  # collect gcc-style warnings:  path:line:col: warning: message
+  # (warnings in conf/my/controller_config.h are mapped back to the tracked config file)
+  grep -E '^[^ :]+:[0-9]+:[0-9]+: warning: ' "$log" \
+    | sed "s|conf/my/controller_config.h|$cfg|" >> "$allwarn" || true
   echo "::endgroup::"
 done
 
-echo "Built ${#configs[@]} configurations, ${#failed[@]} failed."
+# ---- warnings: de-duplicate across configs, split into "this repo" and "other" ----
+sort -u "$allwarn" > "$allwarn.u"
+project=(); other=0
+while IFS= read -r line; do
+  file="${line%%:*}"; rest="${line#*:}"
+  lno="${rest%%:*}"; rest="${rest#*:}"
+  col="${rest%%:*}"; msg="${rest#*: warning: }"
+  abs="$(realpath -m "$file")"
+  case "$abs" in
+    */.pio/*)       other=$((other + 1)) ;;                       # downloaded libraries
+    "$root"/*)      project+=("${abs#"$root"/}|$lno|$col|$msg") ;; # files in this repo
+    *)              other=$((other + 1)) ;;                       # toolchain / framework
+  esac
+done < "$allwarn.u"
+
+{
+  echo "### $fw: ${#project[@]} warning(s) in repo files (${other} more in libraries/toolchain, not listed)"
+  if [ "${#project[@]}" -gt 0 ]; then
+    echo "<details><summary>show</summary>"; echo
+    for w in "${project[@]}"; do IFS='|' read -r f l c m <<<"$w"; printf -- '- `%s:%s` %s\n' "$f" "$l" "$m"; done
+    echo; echo "</details>"
+  fi
+} >> "$summary"
+
+# GitHub shows at most 10 annotations per step, so only the first ones become annotations
+n=0
+for w in "${project[@]}"; do
+  [ "$n" -ge 10 ] && break
+  IFS='|' read -r f l c m <<<"$w"
+  echo "::warning file=$f,line=$l,col=$c,title=Compiler warning::$m"
+  n=$((n + 1))
+done
+
+echo "Built ${#configs[@]} configurations, ${#failed[@]} failed, ${#project[@]} distinct repo warnings."
 if [ "${#failed[@]}" -gt 0 ]; then
   printf 'FAILED: %s\n' "${failed[@]}"
-  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    { echo "### $fw: ${#failed[@]} of ${#configs[@]} configurations failed"; printf -- '- `%s`\n' "${failed[@]}"; } >> "$GITHUB_STEP_SUMMARY"
-  fi
+  { echo "### $fw: ${#failed[@]} of ${#configs[@]} configurations failed"; printf -- '- `%s`\n' "${failed[@]}"; } >> "$summary"
   exit 1
 fi
