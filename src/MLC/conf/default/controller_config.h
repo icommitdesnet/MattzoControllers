@@ -116,16 +116,6 @@ TServoConfiguration servoConfiguration[NUM_SERVOS] =
         .pinType = 0,
         .detachAfterUsage = true
     }
-	{
-		.pin = D0,
-		.pinType = 0,
-		.detachAfterUsage = true
-	},
-	{
-		.pin = D1,
-		.pinType = 0,
-		.detachAfterUsage = true
-	}
 };
 
 
@@ -272,18 +262,6 @@ TSignalConfiguration signalConfiguration[NUM_SIGNALS] =
     {
         .aspectRocrailPort = {1, 2},
         .aspectLEDPort = {0, 1},
-        .aspectLEDMapping = {
-            {true, false},
-            {false, true}},
-		.fadeLEDduration = 0,
-        .servoIndex = {},
-        .aspectServoAngle = {},
-        .overshootSensorIndex = -1
-    },
-    // signal 1: light signal with 2 aspects, controlled via Rocrail ports 1 and 2
-    {
-        .aspectRocrailPort = {3, 4},
-        .aspectLEDPort = {2, 3},
         .aspectLEDMapping = {
             {true, false},
             {false, true}},
