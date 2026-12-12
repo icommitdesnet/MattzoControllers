@@ -43,25 +43,28 @@ for cfg in "${configs[@]}"; do
     failed+=("$cfg")
     echo "::error title=Build failed::$fw with $cfg"
   fi
-  # collect gcc-style warnings:  path:line:col: warning: message
+  # collect gcc-style warnings (path:line:col: warning: message), tagged with the config that produced them
   # (warnings in conf/my/controller_config.h are mapped back to the tracked config file)
   grep -E '^[^ :]+:[0-9]+:[0-9]+: warning: ' "$log" \
-    | sed "s|conf/my/controller_config.h|$cfg|" >> "$allwarn" || true
+    | sed "s|conf/my/controller_config.h|$cfg|" \
+    | awk -v c="$(basename "$cfg")" '{print c "\t" $0}' >> "$allwarn" || true
   echo "::endgroup::"
 done
 
-# ---- warnings: de-duplicate across configs, split into "this repo" and "other" ----
-sort -u "$allwarn" > "$allwarn.u"
+# ---- warnings: merge identical ones across configs and remember which configs trigger them ----
+sort -u "$allwarn" \
+  | awk -F'\t' '{ c[$2] = c[$2] (c[$2] == "" ? "" : ", ") $1 } END { for (l in c) print l "\t" c[l] }' \
+  | sort > "$allwarn.u"
 project=(); other=0
-while IFS= read -r line; do
+while IFS=$'\t' read -r line cfgs; do
   file="${line%%:*}"; rest="${line#*:}"
   lno="${rest%%:*}"; rest="${rest#*:}"
   col="${rest%%:*}"; msg="${rest#*: warning: }"
   abs="$(realpath -m "$file")"
   case "$abs" in
-    */.pio/*)       other=$((other + 1)) ;;                       # downloaded libraries
-    "$root"/*)      project+=("${abs#"$root"/}|$lno|$col|$msg") ;; # files in this repo
-    *)              other=$((other + 1)) ;;                       # toolchain / framework
+    */.pio/*)       other=$((other + 1)) ;;                              # downloaded libraries
+    "$root"/*)      project+=("${abs#"$root"/}|$lno|$col|$cfgs|$msg") ;;  # files in this repo
+    *)              other=$((other + 1)) ;;                              # toolchain / framework
   esac
 done < "$allwarn.u"
 
@@ -69,7 +72,10 @@ done < "$allwarn.u"
   echo "### $fw: ${#project[@]} warning(s) in repo files (${other} more in libraries/toolchain, not listed)"
   if [ "${#project[@]}" -gt 0 ]; then
     echo "<details><summary>show</summary>"; echo
-    for w in "${project[@]}"; do IFS='|' read -r f l c m <<<"$w"; printf -- '- `%s:%s` %s\n' "$f" "$l" "$m"; done
+    for w in "${project[@]}"; do
+      IFS='|' read -r f l c cf m <<<"$w"
+      printf -- '- `%s:%s` %s\n  - configs: %s\n' "$f" "$l" "$m" "$cf"
+    done
     echo; echo "</details>"
   fi
 } >> "$summary"
@@ -81,10 +87,11 @@ if [ "${#project[@]}" -gt 0 ]; then
   n=0; seen=" "
   for w in "${project[@]}"; do
     [ "$n" -ge 9 ] && break
-    IFS='|' read -r f l c m <<<"$w"
+    IFS='|' read -r f l c cf m <<<"$w"
     case "$seen" in *" $f "*) continue ;; esac
     seen="$seen$f "
-    echo "::warning file=$f,line=$l,col=$c,title=Compiler warning::$m"
+    first="${cf%%,*}"; count=$(grep -o ', ' <<<"$cf" | wc -l); count=$((count + 1))
+    echo "::warning file=$f,line=$l,col=$c,title=Compiler warning::$m (config: $first$([ "$count" -gt 1 ] && echo " and $((count - 1)) more"))"
     n=$((n + 1))
   done
 fi
