@@ -74,14 +74,20 @@ done < "$allwarn.u"
   fi
 } >> "$summary"
 
-# GitHub shows at most 10 annotations per step, so only the first ones become annotations
-n=0
-for w in "${project[@]}"; do
-  [ "$n" -ge 10 ] && break
-  IFS='|' read -r f l c m <<<"$w"
-  echo "::warning file=$f,line=$l,col=$c,title=Compiler warning::$m"
-  n=$((n + 1))
-done
+# GitHub shows at most 10 annotations per step. The first one is a roll-up that is always
+# emitted when there are warnings, the other nine point at different files (first warning of each).
+if [ "${#project[@]}" -gt 0 ]; then
+  echo "::warning title=Compiler warnings::$fw: ${#project[@]} distinct warning(s) in repo files across ${#configs[@]} configurations - the job still passes, see the job summary for the full list"
+  n=0; seen=" "
+  for w in "${project[@]}"; do
+    [ "$n" -ge 9 ] && break
+    IFS='|' read -r f l c m <<<"$w"
+    case "$seen" in *" $f "*) continue ;; esac
+    seen="$seen$f "
+    echo "::warning file=$f,line=$l,col=$c,title=Compiler warning::$m"
+    n=$((n + 1))
+  done
+fi
 
 echo "Built ${#configs[@]} configurations, ${#failed[@]} failed, ${#project[@]} distinct repo warnings."
 if [ "${#failed[@]}" -gt 0 ]; then
