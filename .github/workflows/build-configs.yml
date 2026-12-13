@@ -1,0 +1,35 @@
+name: Build MLC configurations
+
+on:
+  push:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # MLC: one build per controller configuration (default + examples, see skip list in the script)
+  mlc:
+    name: MLC
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.platformio
+          key: pio-MLC-${{ hashFiles('src/MLC/platformio.ini') }}
+      - run: pip install platformio
+      - name: Build all configurations
+        env:
+          # make the compiler report warnings; remove this line if it is too noisy
+          PLATFORMIO_BUILD_FLAGS: -Wall
+          # static RAM limits in percent (see the table in the job summary); adjust once you know the numbers
+          RAM_WARN_PERCENT: 50
+          # RAM_FAIL_PERCENT: 70   # uncomment to fail the job above this value
+        run: bash .github/scripts/ci-build-configs.sh src/MLC esp12e conf/examples

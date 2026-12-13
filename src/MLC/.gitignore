@@ -6,3 +6,6 @@
 .vscode/extensions.json
 my_platformio.ini
 conf/my
+test/_native
+__pycache__/
+data/
