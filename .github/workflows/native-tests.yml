@@ -29,4 +29,4 @@ jobs:
       - run: pip install platformio
       # platformio.ini lists my_platformio.ini as an extra config
       - run: cp my_platformio.example.ini my_platformio.ini
-      - run: pio test -e native_mini -e native_mega
+      - run: pio test -e native_mini -e native_mega -e native_motor
