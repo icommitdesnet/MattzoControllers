@@ -23,7 +23,7 @@
 // Documentation: https://www.mattzobricks.com
 
 // This configuration is the default configuration for the MLC.
-// It serves 2 switches, 2 standard light signals, and 2 sensors.
+// It serves 2 switches (one servo and one motor), 1 standard light signal, and 2 sensors.
 
 
 
@@ -107,20 +107,15 @@ const uint8_t PCA9685_OE_PIN = D0;
 // Servos are used for motorizing switches and form signals
 
 // Number of servos
-#define NUM_SERVOS 2
+#define NUM_SERVOS 1
 
 TServoConfiguration servoConfiguration[NUM_SERVOS] =
 {
-	{
-		.pin = D0,
-		.pinType = 0,
-		.detachAfterUsage = true
-	},
-	{
-		.pin = D1,
-		.pinType = 0,
-		.detachAfterUsage = true
-	}
+    {
+        .pin = D0,
+        .pinType = 0,
+        .detachAfterUsage = true
+    }
 };
 
 
@@ -131,14 +126,10 @@ TServoConfiguration servoConfiguration[NUM_SERVOS] =
 // As an example, 2 LEDs are required for a light signal with 2 aspects
 
 // Number of LEDs
-#define NUM_LEDS 4
+#define NUM_LEDS 3
 
 TLEDConfiguration ledConfiguration[NUM_LEDS] =
 {
-    {
-        .pin = D2,
-        .pinType = 0
-    },
     {
         .pin = D3,
         .pinType = 0
@@ -201,6 +192,21 @@ const int STATUS_LED_POWER = 300;
 
 
 
+// MOTOR CONFIGURATION
+#define NUM_MOTORS 1
+
+TMotorConfiguration motorConfiguration[NUM_MOTORS] =
+{
+    {
+        .pin1 = D1,
+        .pin2 = D2,
+        .straightRun_ms = 300,
+        .turnoutRun_ms = 300
+    }
+};
+
+
+
 // ****************************
 // LOGICAL OBJECT CONFIGURATION
 // ****************************
@@ -210,6 +216,8 @@ const int STATUS_LED_POWER = 300;
 // Number of switches
 #define NUM_SWITCHES 2
 
+// The first switch uses one servo. The second uses motor hardware 0. Set any
+// unused servo/motor index to -1. Both motor inputs are driven LOW when stopped.
 TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
 {
     {
@@ -217,14 +225,18 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
         .servoIndex = 0,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = -1,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = { -1, -1 }
     },
     {
         .rocRailPort = 2,
-        .servoIndex = 1,
+        .servoIndex = -1,
         .servo2Index = -1,
         .servo2Reverse = false,
+        .motorIndex = 0,
+        .motor2Index = -1,
         .triggerSensors = false,
         .sensorIndex = { -1, -1 }
     }
@@ -235,7 +247,7 @@ TSwitchConfiguration switchConfiguration[NUM_SWITCHES] =
 // SIGNAL CONFIGURATION
 
 // Number of signals
-#define NUM_SIGNALS 2
+#define NUM_SIGNALS 1
 // Maximum number of signal aspects (e.g. 2 for red/green, 3 for red/green/yellow etc.)
 #define NUM_SIGNAL_ASPECTS 2
 // Number of signal LEDs (usually equal to NUM_SIGNAL_ASPECTS)
@@ -250,18 +262,6 @@ TSignalConfiguration signalConfiguration[NUM_SIGNALS] =
     {
         .aspectRocrailPort = {1, 2},
         .aspectLEDPort = {0, 1},
-        .aspectLEDMapping = {
-            {true, false},
-            {false, true}},
-		.fadeLEDduration = 0,
-        .servoIndex = {},
-        .aspectServoAngle = {},
-        .overshootSensorIndex = -1
-    },
-    // signal 1: light signal with 2 aspects, controlled via Rocrail ports 1 and 2
-    {
-        .aspectRocrailPort = {3, 4},
-        .aspectLEDPort = {2, 3},
         .aspectLEDMapping = {
             {true, false},
             {false, true}},
