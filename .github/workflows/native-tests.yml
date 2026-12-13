@@ -1,0 +1,32 @@
+name: MLC native tests
+
+on:
+  push:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mlc-native:
+    name: MLC (native tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/MLC
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.platformio
+          key: pio-native-${{ hashFiles('src/MLC/platformio.ini') }}
+      - run: pip install platformio
+      # platformio.ini lists my_platformio.ini as an extra config
+      - run: cp my_platformio.example.ini my_platformio.ini
+      - run: pio test -e native_mini -e native_mega
