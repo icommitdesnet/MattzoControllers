@@ -27,25 +27,30 @@
 // - A switch can have up to two servos (servoIndex, servo2Index) and up to two motors (motorIndex, motor2Index).
 //   Unused actuators are set to -1.
 //
-// This example (NodeMCU pins):
-// - Rocrail port 1: servo 0 on D0 plus motor 0 on D1/D2 (mixed). Straight run 300 ms, turnout run 500 ms.
-// - Rocrail port 2: motor 1 on D3/D4 only. 200 ms in both directions.
-// - Rocrail port 3: motors 2 (D5/D6, 250 ms) and 3 (D7/D8, 400 ms) together.
+// The motor driver inputs (pin1, pin2) can be connected to the ESP-8266 (pinType 0), to an MCP23017 port
+// expander (pinType 0x20 for the 1st, 0x21 for the 2nd etc.) or to a PCA9685 (pinType 0x40, 0x41 etc.).
+// A PCA9685 output is switched fully on or fully off. If the PCA9685 has an OE pin, the chip stays powered
+// while a motor on it is running, even if the run takes longer than PCA9685_POWER_OFF_AFTER_MS.
+//
+// This example uses all three kinds of pins:
+// - Rocrail port 1: servo 0 on D0 plus motor 0 on ESP pins D5/D6 (mixed). Straight run 300 ms, turnout run 500 ms.
+// - Rocrail port 2: motor 1 on pins 0/1 of the MCP23017. 200 ms in both directions.
+// - Rocrail port 3: motor 2 on channels 0/1 of the PCA9685 (250 ms straight, 2500 ms turnout, a slow motor)
+//                   and motor 3 on pins 2/3 of the MCP23017 (400 ms), both together.
 // - Every switch reports its position with two virtual sensors (rocrail ports 1/2, 3/4 and 5/6).
 //
-// Note: D3, D4 and D8 are boot-strapping pins of the ESP8266 (D3/D4 are high, D8 is low while booting).
-// Check that your motor driver inputs tolerate that, or use other pins.
+// Note: D1 (SCL) and D2 (SDA) are the I2C pins of the PCA9685 and the MCP23017 and cannot be used for other purposes.
 
 // *******************************
 // CONTROLLER WIRING CONFIGURATION
 // *******************************
 
-#define USE_PCA9685 false
-#define PCA9685_OE_PIN_INSTALLED false
-const uint8_t PCA9685_OE_PIN = D0;
+#define USE_PCA9685 true
+#define PCA9685_OE_PIN_INSTALLED true
+const uint8_t PCA9685_OE_PIN = D7;
 #define NUM_PCA9685s 1
 
-#define USE_MCP23017 false
+#define USE_MCP23017 true
 #define NUM_MCP23017s 1
 
 // SERVO CONFIGURATION
@@ -63,10 +68,14 @@ TServoConfiguration servoConfiguration[NUM_SERVOS] =
 #define NUM_MOTORS 4
 TMotorConfiguration motorConfiguration[NUM_MOTORS] =
 {
-    { .pin1 = D1, .pin2 = D2, .straightRun_ms = 300, .turnoutRun_ms = 500 },
-    { .pin1 = D3, .pin2 = D4, .straightRun_ms = 200, .turnoutRun_ms = 200 },
-    { .pin1 = D5, .pin2 = D6, .straightRun_ms = 250, .turnoutRun_ms = 250 },
-    { .pin1 = D7, .pin2 = D8, .straightRun_ms = 400, .turnoutRun_ms = 400 }
+    // motor 0: driver inputs on the ESP-8266
+    { .pin1 = D5, .pin2 = D6, .pinType = 0, .straightRun_ms = 300, .turnoutRun_ms = 500 },
+    // motor 1: driver inputs on the 1st MCP23017
+    { .pin1 = 0, .pin2 = 1, .pinType = 0x20, .straightRun_ms = 200, .turnoutRun_ms = 200 },
+    // motor 2: driver inputs on the 1st PCA9685
+    { .pin1 = 0, .pin2 = 1, .pinType = 0x40, .straightRun_ms = 250, .turnoutRun_ms = 2500 },
+    // motor 3: driver inputs on the 1st MCP23017
+    { .pin1 = 2, .pin2 = 3, .pinType = 0x20, .straightRun_ms = 400, .turnoutRun_ms = 400 }
 };
 
 // LED CONFIGURATION

@@ -104,15 +104,8 @@ void setup()
 	setupU8g2();
 #endif
 
-#if NUM_MOTORS > 0
-    // Initialize configured motor driver outputs.
-    for (int m = 0; m < NUM_MOTORS; m++) {
-        pinMode(motorConfiguration[m].pin1, OUTPUT);
-        pinMode(motorConfiguration[m].pin2, OUTPUT);
-        digitalWrite(motorConfiguration[m].pin1, LOW);
-        digitalWrite(motorConfiguration[m].pin2, LOW);
-    }
-#endif
+	// initialize motor driver outputs (after the add-on boards have been set up)
+	setupMotors();
 
 	// initialize LED pins
 	for (int i = 0; i < NUM_LEDS; i++) {
@@ -403,13 +396,11 @@ void mqttCallback(char *topic, byte *payload, unsigned int length)
 		switchMotor[switchIndex].motor1Active = motorIndex >= 0;
 		switchMotor[switchIndex].motor2Active = motor2Index >= 0;
 		if (motorIndex >= 0) {
-			digitalWrite(motorConfiguration[motorIndex].pin1, switchCommand == 1 ? HIGH : LOW);
-			digitalWrite(motorConfiguration[motorIndex].pin2, switchCommand == 1 ? LOW : HIGH);
+			setMotorOutputs(motorIndex, switchCommand == 1, switchCommand != 1);
 			switchMotor[switchIndex].motor1Started_ms = millis();
 		}
 		if (motor2Index >= 0) {
-			digitalWrite(motorConfiguration[motor2Index].pin1, switchCommand == 1 ? HIGH : LOW);
-			digitalWrite(motorConfiguration[motor2Index].pin2, switchCommand == 1 ? LOW : HIGH);
+			setMotorOutputs(motor2Index, switchCommand == 1, switchCommand != 1);
 			switchMotor[switchIndex].motor2Started_ms = millis();
 		}
 #endif
@@ -2189,6 +2180,102 @@ void loop()
 	speedometerLoop();
 }
 
+// Checks that the pinType of a motor refers to an existing device: the ESP-8266 (0),
+// an enabled MCP23017 (0x20...) or an enabled PCA9685 (0x40...).
+bool isValidMotorPinType(uint8_t pinType)
+{
+	if (pinType == 0) {
+		return true;
+	}
+#if USE_MCP23017
+	if (pinType >= MCP23017_SENSOR_PIN_TYPE && pinType < 0x40) {
+		return pinType - MCP23017_SENSOR_PIN_TYPE < NUM_MCP23017s;
+	}
+#endif
+#if USE_PCA9685
+	if (pinType >= 0x40) {
+		return pinType - 0x40 < NUM_PCA9685s;
+	}
+#endif
+	return false;
+}
+
+// Initializes the motor driver outputs and switches all motors off. Must run after setupMCP23017() and setupPCA9685().
+void setupMotors()
+{
+#if NUM_MOTORS > 0
+	for (int m = 0; m < NUM_MOTORS; m++) {
+		const uint8_t pinType = motorConfiguration[m].pinType;
+		if (!isValidMotorPinType(pinType)) {
+			mcLog2("Invalid pinType " + String(pinType) + " for motor index " + String(m) + ", motor is not used.", LOG_ERR);
+			continue;
+		}
+		if (pinType == 0) {
+			pinMode(motorConfiguration[m].pin1, OUTPUT);
+			pinMode(motorConfiguration[m].pin2, OUTPUT);
+		}
+#if USE_MCP23017
+		else if (pinType >= MCP23017_SENSOR_PIN_TYPE && pinType < 0x40) {
+			mcp23017[pinType - MCP23017_SENSOR_PIN_TYPE].pinMode(motorConfiguration[m].pin1, OUTPUT);
+			mcp23017[pinType - MCP23017_SENSOR_PIN_TYPE].pinMode(motorConfiguration[m].pin2, OUTPUT);
+		}
+#endif
+		// PCA9685: no pin mode required
+		setMotorOutputs(m, false, false);
+	}
+#endif
+}
+
+// Writes one digital output of a motor driver, wherever it is connected.
+static void writeMotorPin(uint8_t pinType, uint8_t pin, bool high)
+{
+	if (pinType == 0) {
+		digitalWrite(pin, high ? HIGH : LOW);
+	}
+#if USE_MCP23017
+	else if (pinType >= MCP23017_SENSOR_PIN_TYPE && pinType < 0x40) {
+		mcp23017[pinType - MCP23017_SENSOR_PIN_TYPE].digitalWrite(pin, high ? HIGH : LOW);
+	}
+#endif
+#if USE_PCA9685
+	else if (pinType >= 0x40) {
+		// full on / full off, same as for LEDs
+		pca9685[pinType - 0x40].setPWM(pin, high ? 4096 : 0, high ? 0 : 4096);
+	}
+#endif
+}
+
+// Sets both inputs of the driver of a motor.
+// straight: pin1 HIGH, pin2 LOW. turnout: pin1 LOW, pin2 HIGH. stopped: both LOW.
+void setMotorOutputs(int motorIndex, bool pin1High, bool pin2High)
+{
+#if NUM_MOTORS > 0
+	if (motorIndex < 0 || motorIndex >= NUM_MOTORS || !isValidMotorPinType(motorConfiguration[motorIndex].pinType)) {
+		return;
+	}
+	const uint8_t pinType = motorConfiguration[motorIndex].pinType;
+#if USE_PCA9685
+	if (pinType >= 0x40 && (pin1High || pin2High)) {
+		// the PCA9685 outputs are disabled while it sleeps
+		setPCA9685SleepMode(false);
+	}
+#endif
+	writeMotorPin(pinType, motorConfiguration[motorIndex].pin1, pin1High);
+	writeMotorPin(pinType, motorConfiguration[motorIndex].pin2, pin2High);
+#endif
+}
+
+// Called while a motor is running: keeps a PCA9685 powered (it would go to sleep a couple of seconds
+// after the last servo movement, which would stop the motor).
+void keepMotorPowered(int motorIndex)
+{
+#if NUM_MOTORS > 0 && USE_PCA9685
+	if (motorIndex >= 0 && motorIndex < NUM_MOTORS && motorConfiguration[motorIndex].pinType >= 0x40) {
+		setPCA9685SleepMode(false);
+	}
+#endif
+}
+
 void processSwitchMotors()
 {
 #if NUM_MOTORS > 0
@@ -2204,9 +2291,10 @@ void processSwitchMotors()
                 ? motorConfiguration[motorIndex].straightRun_ms
                 : motorConfiguration[motorIndex].turnoutRun_ms;
             if (now_ms - switchMotor[s].motor1Started_ms >= runTime_ms) {
-                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
-                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                setMotorOutputs(motorIndex, false, false);
                 switchMotor[s].motor1Active = false;
+            } else {
+                keepMotorPowered(motorIndex);
             }
         }
 
@@ -2216,9 +2304,10 @@ void processSwitchMotors()
                 ? motorConfiguration[motorIndex].straightRun_ms
                 : motorConfiguration[motorIndex].turnoutRun_ms;
             if (now_ms - switchMotor[s].motor2Started_ms >= runTime_ms) {
-                digitalWrite(motorConfiguration[motorIndex].pin1, LOW);
-                digitalWrite(motorConfiguration[motorIndex].pin2, LOW);
+                setMotorOutputs(motorIndex, false, false);
                 switchMotor[s].motor2Active = false;
+            } else {
+                keepMotorPowered(motorIndex);
             }
         }
 

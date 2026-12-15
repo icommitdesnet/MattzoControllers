@@ -200,6 +200,7 @@ TMotorConfiguration motorConfiguration[NUM_MOTORS] =
     {
         .pin1 = D1,
         .pin2 = D2,
+        .pinType = 0,
         .straightRun_ms = 300,
         .turnoutRun_ms = 300
     }

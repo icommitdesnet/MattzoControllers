@@ -19,9 +19,19 @@ typedef struct {
 } TServoConfiguration;
 
 typedef struct {
-	// Motor-driver input pins connected directly to the ESP-8266.
+	// The two inputs of the motor driver (e.g. D9110). Both are on the same device, see pinType.
 	uint8_t pin1;
 	uint8_t pin2;
+
+	// Type of digital output pins for the motor driver inputs
+	// 0   : pins on the ESP-8266
+	// 0x20: pins on the 1st MCP23017
+	// 0x21: pins on the 2nd MCP23017 etc.
+	// 0x40: pins on the 1st PCA9685 (full on / full off)
+	// 0x41: pins on the 2nd PCA9685 etc.
+	// A PCA9685 with an OE pin stays powered while a motor connected to it is running.
+	uint8_t pinType;
+
 	unsigned long straightRun_ms;
 	unsigned long turnoutRun_ms;
 } TMotorConfiguration;
